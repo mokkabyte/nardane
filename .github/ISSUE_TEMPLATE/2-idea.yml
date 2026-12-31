@@ -1,0 +1,21 @@
+name: Idea
+description: Something you miss, or that is too hard today
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: "**Please never post real names, dates or photos of your family here.** This page is public."
+  - type: textarea
+    id: wish
+    attributes:
+      label: What would you like to do?
+    validations:
+      required: true
+  - type: textarea
+    id: who
+    attributes:
+      label: Who in the family needs it, and on which device?
+  - type: textarea
+    id: solution
+    attributes:
+      label: Do you have a suggestion for a solution?

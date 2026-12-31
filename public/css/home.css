@@ -1,0 +1,269 @@
+/* Startseite und Listen. Wird nach admin.css geladen und überschreibt views.css, ohne deren Selektoren umzubauen. */
+
+/* ---------- Startseite ---------- */
+.home-hero .hero-text { flex: 1; min-width: 0; position: relative; z-index: 1; }
+.home-hero .hero-card { position: relative; z-index: 1; }
+.home-hero .hero-card .pcard { cursor: pointer; }
+.home-hero .hero-over { margin: 0 0 2px; font-size: 13px; font-weight: 600; letter-spacing: .02em; color: rgba(253, 240, 224, .78); }
+.home-hero .hero-stats { font-size: 13.5px; }
+.home-hero .hero-btns { margin-top: 14px; }
+/* Mitglieder: kompakter Gruß */
+.home-hero.compact { padding: 20px 24px 26px; gap: 18px; }
+.home-hero.compact h2 { font-size: 26px; }
+
+.home section.panel h3, .home-stats summary h3 { display: flex; align-items: center; gap: 7px; }
+/* Spalten dürfen schmaler werden als ihr breitester Inhalt (Fotostreifen, lange Namen) – sonst ragen sie am Handy hinaus */
+.home-cols > * { min-width: 0; }
+.home-sec-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; margin-top: 8px; }
+.home-sec-foot .link-btn { margin: 0; padding: 4px 0; font-size: 13px; }
+
+/* Jahrestage: Linien-Symbole statt Emoji */
+.anniv-ico { display: inline-flex; vertical-align: -3px; color: var(--accent); }
+.anniv-ico .rings { width: 17px; height: 12px; }
+.anniv-memorial .anniv-ico { color: var(--muted); }
+
+/* Deine Familie: antippbare Mini-Karten */
+.fam-minis { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
+.fam-mini { display: flex; align-items: center; gap: 8px; min-height: 52px; padding: 7px 8px; border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: 10px; background: var(--bg); color: var(--text); text-decoration: none !important; }
+.fam-mini.male { border-left-color: var(--male); }
+.fam-mini.female { border-left-color: var(--female); }
+.fam-mini > span { min-width: 0; flex: 1; }
+.fam-mini b { display: block; font-weight: 600; font-size: 13px; line-height: 1.25; }
+.fam-mini b span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+.fam-mini b span:empty { display: none; }
+.fam-mini small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fam-mini .avatar, .fam-mini .sil { flex: none; border-radius: 50%; }
+@media (hover: hover) { .fam-mini:hover { border-color: var(--accent); background: var(--accent-soft); } }
+
+/* Neu seit dem letzten Besuch */
+.home-photos { display: flex; gap: 8px; overflow-x: auto; padding: 2px 0 8px; scrollbar-width: thin; }
+.home-photo { flex: none; padding: 0; border: 0; border-radius: 8px; overflow: hidden; background: var(--bg); cursor: pointer; width: 64px; height: 80px; }
+.home-photo img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+.mini-ico { display: inline-flex; width: 28px; justify-content: center; color: var(--accent); flex: none !important; }
+
+/* Hilf mit */
+.help-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.help-row:last-child { border-bottom: 0; }
+.help-row .avatar, .help-row .sil { flex: none; border-radius: 50%; }
+.help-text { flex: 1; min-width: 0; }
+.help-text b { display: block; font-weight: 550; font-size: 13.5px; line-height: 1.3; }
+.help-text small { color: var(--muted); font-size: 12px; }
+.help-row .btn { flex: none; }
+
+/* Als App installieren */
+.install-card { display: flex; gap: 12px; align-items: flex-start; position: relative; padding-right: 44px; }
+.install-card h3 { margin: 0 0 4px; }
+.install-card p { margin: 0 0 8px; }
+.install-card p svg { vertical-align: -2px; color: var(--accent); }
+.install-ico { flex: none; color: var(--accent); margin-top: 2px; }
+.install-x { position: absolute; top: 8px; right: 8px; }
+
+/* Statistik: einklappbar, 4 Spalten (breit 8) */
+.home-stats { container-type: inline-size; margin: 0 0 16px; }
+.home-stats summary { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; cursor: pointer; list-style: none; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); }
+.home-stats summary::-webkit-details-marker { display: none; }
+.home-stats summary h3 { margin: 0; font-size: 14px; }
+.home-stats summary::after { content: ""; margin-left: auto; width: 8px; height: 8px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); transform: rotate(45deg); align-self: center; transition: transform .15s; }
+.home-stats[open] summary::after { transform: rotate(-135deg); }
+.home-stats[open] summary { margin-bottom: 12px; }
+.home-stats .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 0; }
+@container (min-width: 900px) { .home-stats .tiles { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
+@container (max-width: 310px) { .home-stats .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile small { display: block; margin-top: 2px; color: var(--muted); font-size: 12px; line-height: 1.3; }
+.home-changes { margin-top: 0; }
+
+@media (max-width: 860px) {
+  .home-hero, .home-hero.compact { flex-direction: row; flex-wrap: wrap; align-items: center; padding: 16px 16px 22px; gap: 12px 14px; margin-bottom: 14px; }
+  .home-hero h2, .home-hero.compact h2 { font-size: 21px; }
+  .home-hero .hero-card { flex: 1 1 100%; }
+  .home-hero .hero-card .pcard.size-l { width: 100%; }
+  .home-hero .hero-btns { margin-top: 10px; }
+  .home-hero .hero-fan { display: none; }
+  /* Mitglieder: die eigene Karte öffnet die Familienansicht – der gleiche Knopf daneben entfällt */
+  .home-hero.compact .hero-fam { display: none; }
+  .home-cols .panel { margin-bottom: 12px; }
+}
+@media (max-width: 600px) {
+  .fam-minis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .home-stats .tiles { gap: 8px; }
+  .home-stats .tile { padding: 10px 10px; border-radius: 10px; }
+  .home-stats .tile b { font-size: 19px; }
+  .home-stats .tile span { font-size: 12px; }
+}
+
+/* ---------- Listen ---------- */
+/* Sortierbare Spaltenköpfe als Knöpfe (Tastatur), Pfeil weiter über th.sorted aus app.css */
+table.list th .th-sort { all: unset; cursor: pointer; font: inherit; color: inherit; border-radius: 4px; }
+table.list th .th-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* Titel in Orte/Quellen als Knopf – sieht aus wie Text */
+.cell-btn { border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; border-radius: 4px; }
+.cell-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cell-person .plink { color: inherit; font-weight: 400; text-decoration: none; }
+@media (hover: hover) { .cell-person .plink:hover { text-decoration: underline; } }
+.cell-person .plink:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 3px; }
+table.list tbody tr.on td .cell-person .plink { color: inherit; }
+.pf-more { display: contents; }
+.pf-ftoggle { display: none; }
+.list-sentinel td { padding: 0 !important; height: 1px; border: 0 !important; }
+/* Personenliste neben der Bearbeitungsleiste: Eltern (und bei sehr wenig Platz der Geburtsort) stehen dort – ohne diese
+   Spalten bleiben die Zeilen einzeilig. Ohne Leiste bleiben alle Spalten, sie helfen bei gleichen Namen. */
+#pf-wrap { container: plist / inline-size; }
+#pf-wrap th:nth-child(6) { width: 28%; }
+@container plist (max-width: 760px) { .with-inspector #pf-wrap :is(th, td):nth-child(6):not([colspan]) { display: none; } }
+@container plist (max-width: 560px) { .with-inspector #pf-wrap :is(th, td):nth-child(3) { display: none; } }
+/* Ereignisse: Namen und Ort nicht auf vier, fünf Zeilen zusammendrücken – die Tabelle scrollt in ihrem Rahmen */
+#ef-body td:nth-child(3), #ef-body td:nth-child(4) { min-width: 150px; }
+
+/* Personen als Karten-Zeilen am Handy: nur die Seite scrollt, Suchzeile klebt oben */
+.p-cards { display: flex; flex-direction: column; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); }
+.p-card { display: flex; align-items: center; gap: 11px; padding: 9px 12px; border-bottom: 1px solid var(--border); cursor: pointer; min-height: 56px; }
+.p-card:last-child { border-bottom: 0; }
+.p-card.on { background: var(--accent-soft); }
+.p-card .avatar, .p-card .sil { flex: none; border-radius: 50%; }
+.p-card-text { flex: 1; min-width: 0; }
+.p-card-text .plink { display: block; color: var(--text); font-weight: 600; font-size: 14.5px; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.p-card-text small { display: block; color: var(--muted); font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-card .chip { max-width: 100%; margin-top: 3px; white-space: normal; overflow-wrap: anywhere; border-radius: 11px; }
+.p-card .chip i { flex: none; }
+
+@media (max-width: 600px) {
+  .view-persons .page { padding-top: 0; }
+  .view-persons .filters { position: sticky; top: 0; z-index: 4; background: var(--bg); margin: 0 -16px 10px; padding: 10px 16px 8px; box-shadow: 0 1px 0 var(--border); }
+  .view-persons .filters input[type=search] { flex: 1 1 0; width: auto; min-width: 0; }
+  .view-persons .pf-ftoggle { display: inline-flex; }
+  .view-persons .pf-more { display: none; }
+  .view-persons .pf-more.open { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+  .view-persons .pf-more.open select { flex: 1 1 140px; }
+  /* Filter-Knopf zeigt, dass die Filter offen sind */
+  .view-persons .pf-ftoggle[aria-expanded="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+  .view-persons .list-count { width: 100%; }
+  .view-persons .list-wrap { max-height: none; overflow: visible; border: 0; }
+}
+
+/* Orte: Karte erst nach Antippen verschiebbar (Touch) */
+.map { position: relative; }
+.map-unlock { position: absolute; inset: auto 10px 28px 10px; z-index: 500; padding: 9px 12px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--panel) 92%, transparent); color: var(--text); font: inherit; font-size: 13px; font-weight: 550; box-shadow: var(--shadow-sm); cursor: pointer; }
+@media (max-width: 860px) { .map { height: 300px; } }
+/* Schmales Handy: Filterfelder untereinander, sonst wird der gewählte Wert abgeschnitten („Lebend & versto…“) */
+@media (max-width: 420px) { .view-persons .pf-more.open select { flex: 1 1 100%; } }
+
+/* Medien als Fotoalbum: Hochformat-Kacheln, Gesichter oben im Bild. Spalte statt Block: Ein <button> zentriert seinen
+   Inhalt sonst senkrecht – über dem Foto bliebe in gestreckten Kacheln ein heller Streifen */
+button.media-card { display: flex; flex-direction: column; justify-content: flex-start; width: 100%; padding: 0; text-align: left; font: inherit; color: inherit; }
+button.media-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.media-card .thumb { aspect-ratio: 4 / 5; }
+.media-card .thumb img { object-position: 50% 30%; }
+.media-card .meta { display: block; }
+.media-card .meta > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Bildunterschrift (Titel bzw. Namen): zwei Zeilen statt „Muhammed Mustafa M…“ */
+.media-card .meta > :first-child { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .media-lib { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } }
+
+/* To-Dos bei wenig Platz (Handy, schmales Fenster mit offener Leiste): je Aufgabe eine Karte – Titel und Notiz über die
+   ganze Breite, darunter Person, Priorität, Fälligkeit und Löschen */
+.td-check { display: inline-grid; place-items: center; cursor: pointer; }
+.td-table [data-f="due"] { width: 140px; height: 28px; }
+.view-todos .list-wrap { container: todos / inline-size; --td-ein: 53px; }
+@container todos (max-width: 620px) {
+  .td-check { width: 36px; min-height: 28px; }
+  .td-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .td-table, .td-table tbody { display: block; }
+  .td-table tr[data-tid] { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 8px 10px 10px 6px; border-bottom: 1px solid var(--border); }
+  .td-table tr:last-child { border-bottom: 0; }
+  .td-table tr[data-tid] td { display: block; padding: 0; border: 0; }
+  .td-table tr[data-tid] td:nth-child(1) { flex: none; align-self: flex-start; }
+  .td-table tr[data-tid] td:nth-child(2) { flex: 1 1 calc(100% - 60px); min-width: 0; }
+  .td-table tr[data-tid] td:nth-child(3) { flex: 1 1 100%; padding-left: var(--td-ein); }
+  .td-table tr[data-tid] td[data-label] { flex: 1 1 100px; min-width: 0; }
+  .td-table tr[data-tid] td:nth-child(4) { padding-left: 8px; }
+  .td-table tr[data-tid] td:nth-child(5) { flex: 0 0 139px; } /* sonst fehlt vom Datum das Jahr */
+  .td-table tr[data-tid] td[data-label]::before { content: attr(data-label); display: block; margin-bottom: 2px; font-size: 12px; color: var(--muted); }
+  .td-table tr[data-tid] td[data-label] > * { width: 100%; }
+  .td-table tr[data-tid] td:nth-child(6) { margin-left: auto; align-self: flex-end; }
+  .td-table tr:not([data-tid]), .td-table tr:not([data-tid]) td { display: block; }
+}
+
+/* ---------- Seitentitel ---------- */
+/* Listen und Formulare bekommen am Rechner denselben Serifen-Titel wie Statistik, Benutzer, Änderungen … (am Handy steht
+   der Name der Ansicht in der Kopfzeile). Der Text kommt aus data-title (app.js); als Beiwerk („/ ""“) wird er nicht
+   doppelt vorgelesen – die Überschrift für Bildschirmleser ist #view-title. */
+@media (min-width: 861px) {
+  main#view:is(.view-persons, .view-families, .view-events, .view-places, .view-media, .view-sources, .view-todos, .view-kinship, .view-settings, .view-news)::before {
+    content: attr(data-title); content: attr(data-title) / ""; display: block; padding: 20px 26px 0; font: 600 24px/1.25 var(--font-display); color: var(--text);
+  }
+  :is(.view-persons, .view-families, .view-events, .view-places, .view-media, .view-sources, .view-todos, .view-kinship, .view-settings, .view-news) > .page { padding-top: 12px; padding-bottom: 24px; }
+  /* Zähler rechts neben den Titel: die Filter bleiben so auch neben der Bearbeitungsleiste in einer Zeile */
+  :is(.view-persons, .view-families, .view-events) > .page { position: relative; }
+  :is(.view-persons, .view-families, .view-events) .list-count { position: absolute; right: 26px; top: -24px; }
+  :is(.view-persons, .view-families, .view-events) .list-wrap { max-height: calc(100vh - 200px); }
+  :is(.view-persons, .view-events) .filters input[type=search] { flex: 1 1 140px; width: auto; max-width: 260px; }
+  #ef-body td:nth-child(3) { min-width: 190px; }
+}
+
+/* ---------- Finger statt Maus: Handy und Tablet ---------- */
+@media (max-width: 860px), (pointer: coarse) {
+  /* Verwandte: die ganze Zeile öffnet die Person, Knöpfe darin bleiben eigene Ziele */
+  #inspector .rel-row { position: relative; min-height: 44px; padding: 0; }
+  #inspector .rel-row .plink::after { content: ""; position: absolute; inset: 0; }
+  #inspector .rel-row :is(button, select) { position: relative; z-index: 1; }
+  #inspector .rel-row + .rel-row { border-top: 1px solid var(--border); }
+  #inspector .todo-row { min-height: 44px; }
+  .td-check { width: 44px; height: 44px; }
+  .td-table [data-f="due"], .td-table [data-f="priority"] { height: 44px; font-size: 16px; }
+  .view-todos .list-wrap { --td-ein: 62px; }
+  .td-table [data-f="description"] { height: 34px !important; }
+}
+
+/* ---------- Handy: Lesbarkeit und Tippflächen ---------- */
+/* Steht hier, weil home.css nach app.css, views.css, reports.css, admin.css und edit.css geladen wird.
+   Ziel: keine Schrift unter 12 px, Fließtext 15 px, Tippflächen 44 px */
+@media (max-width: 860px) {
+  .page p.small { font-size: 14px; }
+  .home p.small, .home-howto p { font-size: 15px !important; line-height: 1.5; }
+  .panel h3 { font-size: 15.5px; }
+  .anniv-date small, .rel-role, .sb-count, .sb-badge, .sb-news em, .user-txt small, .ro-hint, .tab-n, .cu-text small.cu-lang, .chip, .chip.builtin, .user-ava, .news-admin, .act, table.diff thead th { font-size: 12px; }
+  .sb-group { font-size: 12.5px; }
+  .sb-person, .sidebar a.sb-news, .user-txt b { font-size: 14px; }
+  .field > span, .sr-row small, .media-add, .ck-who-text small, .role-cell small, .opt-text small, .pop-head small, .pick-text small, .person-chip small, .bk-meta small, .st-note.small, .sg-field, .sg-answer-l, .admin-dlg .field > small { font-size: 13px; }
+  .ck-badge, .ck-cat, .ck-q, .st-note, .st-tip-extra { font-size: 12.5px; }
+  table.list th { font-size: 12.5px; }
+  table.list td { padding-top: 11px; padding-bottom: 11px; }
+  .list-count, .anniv-text div, .change-row { font-size: 13px; }
+
+  /* Bearbeitungsleiste */
+  #inspector :is(.field > span, .rel-role, .small, .insp-life, .ev-hint) { font-size: 13px; }
+  #inspector :is(.sec-body h3.rel-h, .sec-body h5, .sec-toggle em) { font-size: 12.5px; }
+  #inspector .ev-type { height: 44px !important; }
+  #inspector .sec-toggle { font-size: 15px; padding-top: 13px; padding-bottom: 13px; }
+  #inspector :is(.rel-row, .cite, .todo-row) { font-size: 15px; }
+  #inspector :is(.ev-body, .ev-more, .name-row) :is(input, select), #inspector :is(.todo-add input, select.mini) { height: 44px; }
+
+  /* Startseite */
+  .person-mini { min-height: 44px; }
+  .home-sec-foot .link-btn, .home-sec-foot a, .home .panel > a.small { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; }
+  .home .rel-row { min-height: 32px; font-size: 14px; }
+  .home-hero .hero-btns { gap: 6px; }
+  .home-hero .hero-btns .btn { padding: 0 10px; }
+  .anniv { position: relative; }
+  .anniv .plink:only-of-type::after { content: ""; position: absolute; inset: 0; }
+
+  /* Listen und Familienansicht */
+  table.list .plink { padding: 11px 0; } /* inline: größere Trefferfläche, gleiche Zeilenhöhe */
+  table.list td .btn { margin: -8px 0; }
+  .check { min-height: 44px; }
+  .icon-btn.sm { width: 44px; height: 44px; }
+  .pop-menu button { font-size: 15px; }
+  .type-btn { min-height: 44px; font-size: 14px; }
+  .type-grid { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); }
+  .type-group h4 { font-size: 12.5px; }
+  .kid-row select.mini { height: 44px; max-width: 150px; }
+  table.list th .th-sort { display: inline-block; padding: 12px 0; margin: -12px 0; }
+  .btn.small { font-size: 14px; }
+  .todo-add input { height: 44px; }
+  .label-row input[type=color] { width: 44px; height: 44px; padding: 4px; }
+  .pchip.add, .sib-col > .pcard.placeholder, .gp-pair .pcard.placeholder { min-height: 44px; }
+  .ring::before { content: ""; position: absolute; inset: -6px; border-radius: 50%; }
+  .view-places .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+  .view-places .leaflet-popup-content { max-height: 170px; overflow-y: auto; line-height: 2.2; } /* die Karte ist hier nur 300 px hoch */
+  .toast .toast-x { width: 44px; height: 44px; margin: -9px -14px -9px 0; }
+}

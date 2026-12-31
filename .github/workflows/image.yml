@@ -1,0 +1,101 @@
+# Builds the image and starts it on every change. A version tag (v1.2.3) publishes it after the tests, for amd64 and arm64.
+# Needs no secrets of its own: GitHub provides a token for each job.
+name: Image
+on:
+  push:
+    branches: [main]
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  pull_request:
+
+permissions: {}
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash # unlike the default, also stops when something fails inside a pipe
+
+jobs:
+  # ---------- Every change: build and start, upload nothing ----------
+  check:
+    name: Build and start (${{ matrix.arch }})
+    if: github.ref_type != 'tag'
+    strategy: &both
+      matrix:
+        include:
+          - { arch: amd64, runner: ubuntu-24.04 }
+          - { arch: arm64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - &checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash .github/check-image.sh
+
+  # ---------- Version tag: check the number, test, build and start, publish ----------
+  version:
+    name: Tag and package.json agree
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - *checkout
+      - run: test "$GITHUB_REF_NAME" = "v$(jq --raw-output .version package.json)"
+
+  test:
+    name: Tests
+    needs: version
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yml
+
+  build:
+    name: Build, start and upload (${{ matrix.arch }})
+    needs: test
+    strategy: *both
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - *checkout
+      - run: bash .github/check-image.sh
+      - &login
+        name: Sign in to the registry
+        env:
+          TOKEN: ${{ github.token }}
+        run: docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<<"$TOKEN"
+      - name: Upload the image that was just started
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}:${GITHUB_REF_NAME#v}-$ARCH"
+          docker tag image-check "$image"
+          docker push "$image"
+
+  # Only now does the version appear for everybody. Only the newest version is maintained, so 1.2, 1 and latest always move to it.
+  publish:
+    name: Publish as 1.2.3, 1.2, 1 and latest
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    steps:
+      - *login
+      - run: |
+          image="ghcr.io/${GITHUB_REPOSITORY,,}"
+          version="${GITHUB_REF_NAME#v}"
+          docker buildx imagetools create \
+            --tag "$image:$version" --tag "$image:${version%.*}" --tag "$image:${version%%.*}" --tag "$image:latest" \
+            "$image:$version-amd64" "$image:$version-arm64"
+          docker buildx imagetools inspect "$image:$version"

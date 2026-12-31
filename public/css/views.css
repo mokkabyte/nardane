@@ -1,0 +1,420 @@
+/* Familienansicht, Bearbeitungsleiste und Listenansichten */
+
+/* ---------- Familienansicht ---------- */
+.view-family { background: radial-gradient(1200px 600px at 50% 40%, var(--panel) 0%, var(--bg) 70%); }
+.fam-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 18px 0; flex-wrap: wrap; }
+.rel-chip { background: var(--panel); font-size: 12px; padding: 3px 10px; color: var(--muted); }
+.rel-chip .ico { color: var(--accent); }
+.fam-stage { position: relative; min-width: 860px; max-width: 1180px; margin: 0 auto; padding: 18px 24px 30px; }
+/* Einblenden nur beim Personenwechsel (family.js setzt .fam-in) – Speichern aus der Leiste zeichnet ruhig neu */
+.fam-stage.fam-in { animation: famIn .25s ease-out; }
+@keyframes famIn { from { opacity: .3; transform: translateY(4px); } }
+@media (prefers-reduced-motion: reduce) { .fam-stage.fam-in { animation: none; } }
+/* unsichtbarer Live-Bereich für Bildschirmleser („Jetzt in der Mitte: …“) */
+.fam-sr { position: absolute !important; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; border: 0; }
+.fam-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; } /* Größe per CSS: die width-Angabe des letzten Zeichnens hielte sonst die Bühne nach dem Verkleinern breit */
+.fam-lines path { fill: none; stroke: var(--tree-line); stroke-opacity: .85; stroke-width: 1.8; stroke-linejoin: round; }
+.fam-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 40px; position: relative; }
+/* Eltern unten bündig: bei verschieden hohen Großeltern-Stapeln stehen Vater und Mutter auf einer Linie */
+.fam-half { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 34px; min-width: 0; }
+.gp-pair { display: flex; gap: 22px; justify-content: center; }
+.pcard.ghost { visibility: hidden; }
+.gp-pair .pcard.placeholder { width: 150px; min-height: 40px; font-size: 12px; }
+.par-slot .pcard.placeholder { width: 210px; min-height: 60px; }
+.ring { position: relative; z-index: 2; display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; border: 1.5px solid var(--border-strong); background: var(--panel); color: var(--muted); font-size: 17px; cursor: pointer; box-shadow: var(--shadow-sm); flex: none; }
+@media (hover: hover) { .ring:hover { border-color: var(--accent); color: var(--accent); } }
+/* Hochzeitsdatum als Etikett am Ring (unter dem Ring; die Kinderlinie beginnt erst unter dem Etikett) */
+.ring .ring-date { position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-size: 12px; line-height: 1.35; white-space: nowrap; color: var(--muted); background: var(--panel); border: 1px solid var(--border); border-radius: 99px; padding: 0 5px; }
+@media (hover: hover) { .ring:hover .ring-date { color: var(--accent); border-color: var(--accent); } }
+.parents-ring { position: absolute; transform: translate(-50%, -50%); }
+.ring-spacer { width: 34px; flex: none; }
+.pf-switch { display: flex; width: max-content; margin: 14px auto 0; }
+
+.center-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 22px; margin-top: 42px; position: relative; }
+.self-slot { display: flex; justify-content: center; }
+.sib-col { justify-self: end; display: flex; flex-direction: column; gap: 6px; align-items: stretch; width: 190px; align-self: start; }
+.fam-stage.no-parents .center-row { margin-top: 8px; }
+.sib-list { display: flex; flex-direction: column; gap: 6px; max-height: 400px; overflow-y: auto; padding: 2px 4px 4px 2px; }
+.sib-list .pcard { width: 100%; flex: none; } /* bei vielen Geschwistern rollt die Liste, statt die Karten zu stauchen */
+.sib-col > .pcard.placeholder { width: 100%; min-height: 36px; font-size: 12px; }
+.col-head { font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+.col-head em { font-style: normal; background: var(--bg); border: 1px solid var(--border); border-radius: 99px; padding: 0 6px; font-size: 12px; }
+.partner-col { display: flex; align-items: center; gap: 22px; justify-self: start; }
+.partner-slot { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.partner-list { display: flex; flex-direction: column; gap: 4px; max-width: 230px; }
+.pchip { border: 1px solid var(--border); background: var(--panel); border-radius: 8px; padding: 3px 9px; font-size: 12px; text-align: left; cursor: pointer; color: var(--text); }
+.pchip small { color: var(--muted); }
+.pchip.on { border-color: var(--accent); background: var(--accent-soft); }
+.pchip.add { color: var(--muted); border-style: dashed; display: inline-flex; align-items: center; gap: 4px; }
+@media (hover: hover) { .pchip:hover { border-color: var(--accent); } }
+/* die Linie zu den Kindern läuft durch die Überschrift → Überschrift als Etikett auf der Linie */
+.kids-head { position: relative; z-index: 1; justify-content: center; width: max-content; max-width: 100%; margin: 46px auto 0; padding: 3px 12px; border-radius: 99px; background: var(--panel); border: 1px solid var(--border); }
+.kids-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; margin-top: 34px; }
+.kids-row.many { gap: 10px; }
+.kids-row .pcard.placeholder { width: 170px; }
+.fam-hint { text-align: center; padding: 0 16px 24px; }
+/* Tastatur-Hinweis nur mit Maus/Trackpad; auf Touch-Geräten der Tipp-Hinweis */
+.fam-hint .hint-touch { display: none; }
+@media (pointer: coarse) { .fam-hint .hint-keys { display: none; } .fam-hint .hint-touch { display: inline; } }
+/* Mindestgröße 12 px in der Familienansicht: Lebensdaten, Rollen (kleine Karten haben sonst 10,5 px) */
+.fam-stage .pcard.size-s .pcard-dates, .fam-stage .pcard.size-m .pcard-dates { font-size: 12px; }
+@media (max-width: 860px) { .fam-stage .pcard.size-s .pcard-dates, .fam-stage .pcard.size-m .pcard-dates { font-size: 12.5px; } } /* wie die Handy-Grundwerte */
+.fam-stage .pcard-role { font-size: 12px; letter-spacing: .03em; }
+.fam-stage .pcard.size-s .pcard-role { letter-spacing: 0; } /* „GROSSMUTTER“ passt sonst nicht auf die schmale Karte */
+@media (min-width: 861px) { .fam-stage .pcard.size-s .pcard-role { font-size: 11px; } }
+/* Handy: „GRANDMOTHER“ und „GROSSMUTTER“ ragen mit breiten Schriften sonst über den Kartenrand; lange Jahresangaben umbrechen statt kürzen */
+@media (max-width: 860px) {
+  .fam-stage .pcard-role { text-transform: none; }
+  .fam-stage .pcard.size-s .pcard-dates span { white-space: normal; }
+}
+/* Handy: Hinweis auf der mittleren Karte, dass ein Tipp die Details öffnet */
+.pcard-open { display: none; }
+@media (max-width: 860px) { .pcard-open { display: flex; align-items: center; gap: 4px; margin-top: 4px; font-size: 13px; font-weight: 600; color: var(--accent); } }
+
+/* ---------- Bearbeitungsleiste ---------- */
+.insp-head { display: flex; gap: 14px; padding: 18px 16px 14px; border-bottom: 1px solid var(--border); background: linear-gradient(180deg, var(--unknown-bg), var(--panel)); position: sticky; top: 0; z-index: 3; }
+.insp-head.male { background: linear-gradient(180deg, var(--male-bg), var(--panel)); }
+.insp-head.female { background: linear-gradient(180deg, var(--female-bg), var(--panel)); }
+.insp-photo { position: relative; border: 0; padding: 0; background: none; cursor: pointer; border-radius: 50%; flex: none; height: 76px; }
+.insp-photo span { position: absolute; right: -2px; bottom: -2px; width: 24px; height: 24px; border-radius: 50%; background: var(--panel); border: 1px solid var(--border); display: grid; place-items: center; color: var(--muted); }
+.insp-title { min-width: 0; flex: 1; }
+.insp-title h2 { font-size: 17px; line-height: 1.25; margin-bottom: 2px; }
+.insp-title .muted { font-size: 12.5px; }
+.insp-actions { display: flex; gap: 2px; margin-top: 8px; flex-wrap: wrap; }
+.icon-btn.sm { width: 26px; height: 26px; }
+@media (hover: hover) { .icon-btn.danger:hover { color: var(--danger); } }
+.insp-sec { border-bottom: 1px solid var(--border); }
+/* Sticky-Kopf: angesprungene Abschnitte und Felder (scrollIntoView, Fokus) landen darunter statt dahinter.
+   inspector.js setzt --insp-head-h auf die tatsächliche Kopfhöhe (lange Namen, „Nur lesen“-Leiste …). */
+#inspector .insp-sec, #inspector .insp-sec :is(.ev, input, select, textarea) { scroll-margin-top: calc(var(--insp-head-h, 0px) + 8px); }
+.insp-sec > header { display: flex; align-items: center; justify-content: space-between; padding: 0 10px 0 6px; }
+.sec-toggle { flex: 1; display: flex; align-items: center; gap: 6px; border: 0; background: none; padding: 11px 6px; font-weight: 650; font-size: 13px; cursor: pointer; text-align: left; }
+.sec-toggle em { font-style: normal; font-weight: 500; font-size: 11px; color: var(--muted); background: var(--bg); border-radius: 99px; padding: 0 7px; }
+.chev { display: inline-block; transition: transform .15s; color: var(--muted); width: 10px; font-size: 15px; }
+.insp-sec.open .chev { transform: rotate(90deg); }
+.sec-body { display: none; padding: 2px 16px 14px; }
+.insp-sec.open .sec-body { display: block; }
+.sec-body h5 { margin: 10px 0 4px; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
+.insp-meta { padding: 14px 16px 30px; }
+#inspector textarea[data-pf=notes] { field-sizing: content; min-height: 130px; } /* ganze Geschichte lesbar; Ersatz ohne field-sizing: inspector.js, growNotes() */
+
+.ev-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.ev { border: 1px solid var(--border); border-radius: 9px; padding: 6px 8px 8px; background: var(--panel-2); }
+.ev-head { display: flex; align-items: center; gap: 4px; }
+.ev-icon { width: 20px; text-align: center; color: var(--accent); font-size: 13px; }
+.ev-type { flex: 1; border: 0 !important; background: transparent !important; font-weight: 650; padding: 0 4px !important; height: 26px !important; box-shadow: none !important; cursor: pointer; }
+.ev-type:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: 5px; } /* ohne Rahmen/Schatten sonst kein sichtbarer Fokus */
+.ev-body { display: flex; flex-direction: column; gap: 5px; margin-top: 2px; }
+.ev-dp { display: grid; grid-template-columns: 118px 1fr; gap: 5px; }
+.ev-body input, .ev-more input, .ev-more textarea { height: 28px; font-size: 12.5px; }
+.ev-more { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
+.ev-more textarea { min-height: 50px; height: auto; }
+.ev-hint { font-size: 11px; }
+.ev-hint.warn { color: var(--warn); }
+.type-group h4 { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: .04em; margin: 10px 0 6px; }
+.type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
+.type-btn { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border: 1px solid var(--border); background: var(--panel); border-radius: 8px; cursor: pointer; text-align: left; font-size: 12.5px; }
+.type-btn span { width: 16px; text-align: center; color: var(--accent); }
+@media (hover: hover) { .type-btn:hover { border-color: var(--accent); background: var(--accent-soft); } }
+/* Schon vorhanden (bleibt wählbar): gestrichelt und gedämpft statt halb durchsichtig – Text bleibt ≥ 4.5:1 */
+.type-btn.has { color: var(--muted); border-style: dashed; }
+
+.name-row { display: grid; grid-template-columns: 112px 1fr 1fr 26px; gap: 5px; align-items: center; margin-bottom: 6px; }
+.name-row select, .name-row input { height: 28px; font-size: 12.5px; padding: 0 6px; }
+.rel-group { border: 1px solid var(--border); border-radius: 9px; padding: 6px 9px; margin-bottom: 6px; background: var(--panel-2); }
+.rel-row { display: flex; align-items: center; gap: 7px; padding: 2px 0; font-size: 12.5px; min-width: 0; }
+.rel-row .plink { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) { .rel-row .plink { white-space: normal; overflow-wrap: anywhere; } }
+/* Ereignisse an einem Ort: Datum · Art · Namen */
+.pl-ev > :first-child { flex: none; width: 86px; }
+.pl-ev > :nth-child(2) { flex: none; width: 110px; }
+@media (max-width: 600px) { .pl-ev { align-items: baseline; } .pl-ev > :nth-child(2) { width: 78px; overflow-wrap: anywhere; } }
+.rel-role { margin-left: auto; font-size: 11px; color: var(--muted); white-space: nowrap; }
+.rel-meta { display: flex; align-items: center; gap: 6px; justify-content: space-between; margin-top: 3px; flex-wrap: wrap; }
+select.mini { height: 24px; font-size: 11.5px; width: auto; padding: 0 20px 0 6px; }
+.cite-list { display: flex; flex-direction: column; gap: 4px; margin-bottom: 6px; }
+.cite { display: flex; align-items: center; gap: 6px; font-size: 12.5px; }
+.cite .icon-btn { margin-left: auto; }
+.cite .ico { color: var(--muted); }
+.todo-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 12.5px; cursor: pointer; }
+.todo-row .done { text-decoration: line-through; color: var(--muted); }
+.todo-add { display: flex; gap: 6px; margin-top: 6px; }
+.todo-add input { height: 28px; font-size: 12.5px; }
+
+.media-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 8px; }
+.media-grid.big { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); margin-top: 10px; }
+.media-tile { position: relative; aspect-ratio: 1; border-radius: 9px; overflow: hidden; background: var(--bg); border: 2px solid transparent; padding: 0; cursor: pointer; }
+.media-tile.main { border-color: var(--accent); }
+.media-tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.media-tile .file-ico { display: grid; place-items: center; height: 100%; font-weight: 700; color: var(--muted); }
+.media-tools { position: absolute; inset: auto 0 0 0; display: flex; justify-content: center; gap: 2px; padding: 3px; background: linear-gradient(transparent, rgba(43, 22, 14, .6)); opacity: 0; transition: opacity .15s; }
+/* auch per Tastatur (Fokus in der Kachel) und auf Touch-Geräten ohne Hover sichtbar */
+.media-tile:focus-within .media-tools { opacity: 1; }
+@media (hover: hover) { .media-tile:hover .media-tools { opacity: 1; } }
+@media (hover: none) { .media-tools { opacity: 1; } }
+.media-tools button, .media-tools a { border: 0; background: color-mix(in srgb, var(--panel) 92%, transparent); color: var(--text); border-radius: 6px; width: 24px; height: 22px; display: grid; place-items: center; cursor: pointer; }
+@media (hover: hover) { .media-tools button:hover, .media-tools a:hover { color: var(--accent); } }
+.media-add { aspect-ratio: 1; border: 1.5px dashed var(--border-strong); border-radius: 9px; background: transparent; color: var(--muted); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px; cursor: pointer; }
+@media (hover: hover) { .media-add:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); } }
+
+/* Familien-Dialog */
+.fam-couple { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 10px; margin-bottom: 12px; background: var(--panel-2); border-radius: 10px; border: 1px solid var(--border); }
+.fam-ring { font-size: 20px; color: var(--muted); }
+h4.sub { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 14px 0 8px; }
+.kid-list { display: flex; flex-direction: column; gap: 4px; }
+.kid-row { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--border); border-radius: 8px; }
+.kid-row .plink { flex: 1; }
+
+/* ---------- Startseite ---------- */
+/* Markenfläche der Startseite: Wein wie das App-Symbol, Kilim-Medaillon als Wasserzeichen, Borte am unteren Rand */
+.home-hero { --hero-a: #6b1420; --hero-b: #8c1d2e; --hero-c: #9a2f33;
+  display: flex; align-items: center; gap: 22px; padding: 28px 28px 34px; margin-bottom: 18px; border-radius: 16px; color: var(--brand-ink); box-shadow: var(--shadow); position: relative; overflow: hidden;
+  background: var(--kilim-lattice) right -18px top -18px / 72px 72px, linear-gradient(125deg, var(--hero-a) 0%, var(--hero-b) 62%, var(--hero-c) 100%); }
+.home-hero::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 8px; background: var(--kilim-band) left center / 40px 8px repeat-x; opacity: .95; }
+.home-hero::after { content: ""; position: absolute; right: -50px; top: 50%; width: 320px; height: 320px; transform: translateY(-50%); background: var(--kilim-medal) center / contain no-repeat; opacity: .08; }
+.home-hero h2 { font-family: var(--font-display); font-size: 30px; font-weight: 600; letter-spacing: 0; line-height: 1.15; }
+.home-hero p { margin: 6px 0 0; color: rgba(253, 240, 224, .9); }
+.home-hero .btn { background: #fdf3e6; color: #5a111b; border: 0; box-shadow: 0 1px 2px rgba(30, 4, 8, .3); }
+@media (hover: hover) { .home-hero .btn:hover { background: #fff; } }
+.home-hero .btn .ico, .home-hero .btn svg { color: #8c1d2e; }
+.home-hero .btn:focus-visible { outline-color: var(--brand-ink); }
+.home-hero .pcard { color: var(--text); box-shadow: 0 10px 28px rgba(30, 4, 8, .35), 0 2px 6px rgba(30, 4, 8, .2); }
+.home-hero .pcard:focus-visible { outline-color: var(--brand-ink); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .home-hero { --hero-a: #4a0d16; --hero-b: #6b1420; --hero-c: #7a1d28; } }
+:root[data-theme="dark"] .home-hero { --hero-a: #4a0d16; --hero-b: #6b1420; --hero-c: #7a1d28; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.tile { padding: 14px 16px; border-radius: 12px; background: var(--panel); border: 1px solid var(--border); box-shadow: var(--shadow-sm); text-decoration: none !important; color: var(--text); display: block; }
+.tile b { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.02em; }
+.tile span { color: var(--muted); font-size: 12px; }
+@media (hover: hover) { a.tile:hover { border-color: var(--accent); } }
+.home-cols { display: grid; grid-template-columns: 1.2fr 1fr; gap: 16px; align-items: start; }
+.home-cols .panel { margin-bottom: 16px; }
+.anniv { display: flex; align-items: center; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+.anniv:last-child { border-bottom: 0; }
+.anniv-date { width: 46px; text-align: center; flex: none; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); padding: 3px 0; line-height: 1.1; }
+.anniv.today .anniv-date { border-color: transparent; }
+.anniv-date b { display: block; font-size: 16px; }
+.anniv-date small { font-size: 10px; color: var(--muted); text-transform: uppercase; }
+.anniv.today .anniv-date { background: var(--accent-solid); color: var(--accent-solid-text); }
+.anniv.today .anniv-date small { color: color-mix(in srgb, var(--accent-solid-text) 86%, transparent); }
+.anniv-text { min-width: 0; flex: 1; }
+.anniv-text div { font-size: 12px; color: var(--muted); }
+.person-mini { display: flex; align-items: center; gap: 9px; padding: 5px 6px; border-radius: 8px; color: var(--text); text-decoration: none !important; }
+@media (hover: hover) { .person-mini:hover { background: var(--accent-soft); } }
+.person-mini span { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.person-mini small { color: var(--muted); white-space: nowrap; }
+.change-row { display: flex; gap: 10px; font-size: 12.5px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+.change-row:last-child { border-bottom: 0; }
+.change-row time { color: var(--muted); white-space: nowrap; width: 92px; flex: none; }
+
+/* ---------- Listen ---------- */
+.list-wrap { overflow: auto; max-height: calc(100vh - 190px); border-radius: var(--radius); border: 1px solid var(--border); }
+.list-wrap table.list { border: 0; border-radius: 0; }
+.list-count { color: var(--muted); font-size: 12px; margin-left: auto; }
+.split { display: grid; grid-template-columns: minmax(300px, 420px) 1fr; gap: 16px; align-items: start; }
+.split .list-wrap { max-height: calc(100vh - 200px); }
+.detail { position: sticky; top: 0; }
+.map { height: 420px; border-radius: var(--radius); border: 1px solid var(--border); overflow: hidden; background: var(--bg); }
+/* Karte: das Leaflet-Stylesheet wird erst nach diesem geladen – .view-places davor gibt den eigenen Farben Vorrang */
+.view-places .leaflet-container { font: inherit; background: var(--bg); }
+.view-places :is(.leaflet-popup-content-wrapper, .leaflet-popup-tip) { background: var(--panel); color: var(--text); }
+.view-places .leaflet-popup-content-wrapper { border-radius: 12px; }
+.view-places .leaflet-popup-content { margin: 12px 16px; line-height: 1.5; }
+.view-places :is(.leaflet-popup-content, .leaflet-control-attribution) a { color: var(--accent); }
+.view-places .leaflet-popup-content a.plink.male { color: var(--male); }
+.view-places .leaflet-popup-content a.plink.female { color: var(--female); }
+.view-places .leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+.view-places .leaflet-container .leaflet-control-attribution { background: var(--panel); color: var(--muted); }
+.view-places .leaflet-bar a { background: var(--panel); color: var(--text); border-bottom-color: var(--border); }
+.view-places .leaflet-bar a.leaflet-disabled { background: var(--panel-2); color: var(--faint); }
+.media-lib { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+.media-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; cursor: pointer; box-shadow: var(--shadow-sm); }
+@media (hover: hover) { .media-card:hover { border-color: var(--accent); } }
+.media-card .thumb { aspect-ratio: 4/3; background: var(--bg); display: grid; place-items: center; overflow: hidden; }
+.media-card .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.media-card .meta { padding: 7px 10px; font-size: 12px; }
+.media-card .meta b { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.drop-zone { border: 2px dashed var(--border-strong); border-radius: 12px; padding: 18px; text-align: center; color: var(--muted); margin-bottom: 16px; }
+.drop-zone.over { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.md-touch-add { display: none; }
+@media (pointer: coarse) { .view-media .drop-zone { display: none; } .md-touch-add { display: inline-flex; margin-bottom: 14px; } }
+.kin-grid { display: grid; grid-template-columns: auto auto auto; justify-content: start; gap: 16px 24px; align-items: center; margin-bottom: 18px; }
+.kin-result { text-align: center; padding: 24px; }
+.kin-result h2 { font-family: var(--font-display); font-size: 28px; font-weight: 600; letter-spacing: 0; color: var(--accent); margin: 6px 0; }
+.kin-path { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-top: 16px; }
+.kin-path .arrow { color: var(--muted); font-size: 12px; display: flex; flex-direction: column; align-items: center; }
+.kin-path .arrow i { font-style: normal; }
+.kin-path .pcard { width: 170px; }
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr)); gap: 16px; }
+.label-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; }
+.label-row input[type=color] { width: 34px; height: 30px; padding: 2px; border: 1px solid var(--border); border-radius: 7px; background: var(--panel); }
+
+/* Familienansicht richtet sich nach der tatsächlichen Breite des Hauptbereichs (Seiten-/Bearbeitungsleiste offen
+   oder nicht), nicht nach dem Fenster – sonst ragt die 860 px breite Bühne z. B. bei 1024–1440 px mit offener
+   Bearbeitungsleiste unter die Leiste. Overlays hängen am body, der Container stört sie nicht. */
+main#view.view-family { container: fam / inline-size; }
+/* Partner neben der Person: Karte genau auf Höhe der Person, die Partnerliste hängt darunter – so bleibt die Paarlinie waagerecht */
+@container fam (min-width: 650px) {
+  .partner-slot { display: grid; grid-template-rows: 1fr auto 1fr; gap: 8px 0; justify-items: start; }
+  .partner-slot > .pcard { grid-row: 2; }
+  .partner-list { grid-row: 3; }
+}
+@container fam (max-width: 879px) {
+  /* mittel: Aufbau bleibt, Karten und Abstände schmaler (Bühne ≈ 650 px) */
+  .fam-stage { min-width: 0; padding: 14px 10px 24px; }
+  .fam-grid { gap: 0 14px; }
+  .gp-pair { gap: 10px; }
+  .gp-pair .pcard { width: 148px; }
+  .par-slot .pcard { width: 186px; }
+  /* Summe ≈ 630 px: Geschwister 176 + 12 + Person 208 + 21 + Ring 34 + 21 + Partner 156 – zwischen Person und
+     Partner bleibt Platz für das Datums-Etikett unter dem Ring. Gleich breite Außenspalten halten die Person genau unter
+     dem Ring der Eltern; ist mehr Platz da, werden Person und Partner breiter (lange Nachnamen). */
+  .center-row { grid-template-columns: 1fr auto 1fr; gap: 12px; }
+  .center-row > .partner-col { margin-left: 9px; }
+  .sib-col { width: 176px; }
+  .self-slot .pcard.size-l { width: clamp(208px, 208px + (100cqi - 690px) * .3, 290px); padding-right: 12px; gap: 12px; }
+  .partner-col { gap: 21px; }
+  .partner-slot .pcard { width: clamp(156px, 156px + (100cqi - 690px) * .3, 210px); }
+}
+@container fam (max-width: 649px) {
+  /* schmal (Handy oder kleines Fenster mit Bearbeitungsleiste): einspaltig. Geschwister stehen unter den Kindern,
+     damit die Linie vom Paar zu den Kindern nicht durch die Geschwisterliste läuft */
+  .fam-stage { padding: 12px; display: flex; flex-direction: column; align-items: center; }
+  .fam-grid { gap: 0 12px; align-self: stretch; }
+  .gp-pair { flex-direction: column; gap: 6px; align-items: center; }
+  .gp-pair .pcard { width: min(150px, 100%); }
+  .gp-pair .pcard-dates span { white-space: normal; } /* „1900 – um 1980“ passt nicht in eine Zeile */
+  /* Platzhalter („+ Mutter hinzufügen“) nicht breiter als die halbe Bühne – sonst läuft die Ansicht seitlich über */
+  .par-slot { max-width: 100%; display: flex; justify-content: center; } /* Karte mittig unter den Großeltern – sonst knickt die Linie */
+  .par-slot .pcard, .par-slot .pcard.placeholder { width: min(160px, 100%); }
+  /* Lange Vornamen (Abdurrahmangazi) umbrechen statt „Abdurrah…“: bis zu drei Zeilen, notfalls mitten im Wort */
+  .fam-stage .pcard-name { -webkit-line-clamp: 3; overflow-wrap: anywhere; }
+  .fam-stage .pcard-name .pn-first { hyphens: auto; } /* Nachname nie trennen, er rückt ganz in die nächste Zeile */
+  .gp-pair { max-width: 100%; }
+  .center-row { display: contents; }
+  .self-slot { margin-top: 42px; max-width: 100%; }
+  .self-slot .pcard.size-l { width: min(290px, 100%); padding-right: 16px; gap: 14px; }
+  .partner-col { flex-direction: column; gap: 22px; margin-top: 22px; }
+  .center-row > .partner-col { margin-left: 0; } /* Ring und Partner genau unter der Person */
+  .partner-slot .pcard { width: 210px; }
+  /* Partner steht unter der Person: Datum rechts neben dem Ring, die senkrechte Linie bleibt frei */
+  .ring .ring-date { top: 50%; left: calc(100% + 8px); transform: translateY(-50%); }
+  .fam-stage.no-parents .self-slot { margin-top: 4px; }
+  .kids-row { align-self: stretch; }
+  .sib-col { order: 1; align-self: center; width: 100%; max-width: 320px; margin-top: 36px; }
+  .sib-col.empty { display: none; }
+  /* Ohne Partner und ohne „Partner hinzufügen“ (z. B. Betrachter): keine leere Fläche unter der eigenen Karte */
+  .partner-col.empty { display: none; }
+  .kids-head { padding: 3px 10px; }
+  /* Umschalter der Elternfamilien: längere Übersetzungen umbrechen statt über den Rand zu laufen */
+  .pf-switch { max-width: 100%; justify-content: center; }
+}
+/* Bearbeitungsleiste 330 px (≤ 1100): die Kopf-Symbole bleiben in einer Zeile und werden bei Bedarf schmaler */
+@media (min-width: 861px) and (max-width: 1100px) {
+  .insp-actions { gap: 0; flex-wrap: nowrap; }
+  .insp-actions .icon-btn { width: auto; flex: 0 1 26px; min-width: 22px; }
+}
+/* To-Dos: Prioritätsauswahl und Knöpfe nicht stauchen; bei wenig Platz umbrechen */
+.todo-add.todo-page select, .todo-add.todo-page .btn { flex: none; }
+.todo-add.todo-page #td-title { flex: 1 1 160px; min-width: 0; }
+@media (max-width: 1100px) { .todo-add.todo-page { flex-wrap: wrap; } }
+/* Der Aufgabentitel bleibt lesbar, auch wenn die Bearbeitungsleiste offen ist */
+#td-body td:nth-child(2) { min-width: 200px; }
+@media (max-width: 860px) {
+  .pcard.size-l { width: min(290px, 90vw); }
+  /* Kopf der Leiste kompakt (er bleibt beim Scrollen stehen): Foto 60 px, Symbole in einer Zeile über die ganze
+     Breite statt zweizeilig neben dem Foto. .insp-title löst sich dazu ins Raster auf, die Symbolzeile kommt ans Ende. */
+  .insp-head { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 0 12px; align-items: start; padding: 12px 16px 10px; }
+  .insp-photo { grid-column: 1; grid-row: 1 / span 3; height: 60px; }
+  .insp-photo > .avatar, .insp-photo > .sil { width: 60px; height: 60px; }
+  .insp-title { display: contents; }
+  .insp-title > * { grid-column: 2; }
+  /* Tippflächen bleiben 38 px; Löschen räumlich abgesetzt */
+  .insp-title > .insp-actions { order: 1; grid-column: 1 / -1; flex-wrap: nowrap; gap: 4px; margin-top: 8px; }
+  .insp-actions .icon-btn { flex: 0 1 38px; min-width: 30px; }
+  .insp-actions .danger { margin-left: auto; }
+  /* 16-px-Felder (iOS): Namenstyp über die ganze Breite, darunter Vor- und Nachname breit genug für längere Namen */
+  .name-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 38px; }
+  .name-row select { grid-column: 1 / -1; }
+  /* Datum breiter, damit „ca. 12.03.1950“ oder „zw. 1940 und 1950“ ganz sichtbar bleiben */
+  .ev-dp { grid-template-columns: minmax(118px, 48%) minmax(0, 1fr); }
+  .name-row select, .name-row input, .ev-body input, .ev-more input { height: 36px; }
+  .ev-type { height: 34px !important; }
+  select.mini { height: 34px; }
+  .todo-add input { height: 38px; }
+  .media-grid { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+  .media-tools button, .media-tools a { width: 32px; height: 32px; }
+  .home-cols, .split { grid-template-columns: 1fr; }
+  .split > * { min-width: 0; }
+  .split .list-wrap { overflow-x: auto; }
+  .home-hero { flex-direction: column; align-items: flex-start; }
+  /* To-Dos: Eingabezeile umbrechen (Titel volle Breite) */
+  .todo-add.todo-page { flex-wrap: wrap; }
+  .todo-add.todo-page #td-title { flex: 1 1 100%; }
+  .todo-add.todo-page .btn.primary { margin-left: auto; }
+}
+/* Verwandtschaft: am Handy alles untereinander */
+@media (max-width: 760px) {
+  .kin-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .kin-grid .pcard.size-l { width: 100%; }
+  .kin-swap { justify-self: center; min-width: 160px; justify-content: center; }
+  .kin-result { padding: 20px 14px; }
+  .kin-result h2 { font-size: 25px; }
+  /* Verbindungsweg untereinander, der Pfeil zeigt zur nächsten Karte */
+  .kin-path { flex-direction: column; }
+  .kin-path .pcard { width: min(260px, 100%); }
+  .kin-path .arrow { flex-direction: row-reverse; gap: 6px; font-size: 14px; }
+  .kin-path .arrow i { transform: rotate(90deg); }
+}
+.media-big { background: var(--bg); border-radius: 10px; display: grid; place-items: center; min-height: 160px; overflow: hidden; }
+.media-big img { max-width: 100%; max-height: 52vh; display: block; }
+/* Blättern: feste Höhe, damit die Knöpfe beim Wechsel zwischen Hoch- und Querformat stehen bleiben; Wischen quer blättert */
+.media-big.many { position: relative; height: 52vh; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none; }
+.zoomed .media-big.many { touch-action: auto; }
+.media-nav { display: contents; }
+.media-nav button { position: absolute; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 1px solid var(--border); border-radius: 50%; background: color-mix(in srgb, var(--panel) 90%, transparent); color: var(--text); box-shadow: var(--shadow-sm); cursor: pointer; }
+.media-nav button:first-child { left: 8px; }
+.media-nav button:last-child { right: 8px; }
+.media-nav button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (hover: hover) { .media-nav button:hover { color: var(--accent); border-color: var(--accent); } }
+/* „Verknüpft mit“ am Handy: Reicht der Platz nicht für Name und Knöpfe, rücken die Knöpfe gemeinsam unter den Namen */
+.mv-who, .mv-act { display: contents; }
+@media (max-width: 480px) {
+  .media-view .rel-row { flex-wrap: wrap; }
+  .media-view .rel-row + .rel-row { padding-top: 6px; border-top: 1px solid var(--border); }
+  .mv-who { display: block; flex: 1 1 190px; }
+  .mv-who .plink { white-space: normal; }
+  .mv-act { display: flex; align-items: center; gap: 7px; }
+}
+.media-orig { display: flex; align-items: center; justify-content: flex-end; gap: 5px; width: max-content; margin: 6px 0 0 auto; padding: 4px 0; color: var(--accent); }
+/* Foto-Kachel als Knopf (öffnet den Foto-Dialog) bzw. Link (PDF, andere Dateien) */
+.tile-open { display: block; width: 100%; height: 100%; padding: 0; border: 0; background: none; color: inherit; cursor: zoom-in; }
+a.tile-open { cursor: pointer; text-decoration: none; }
+.tile-open:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
+
+/* „Geschichte lesen | 3 Fotos“: eine zusammenhängende Leiste – in der Familienansicht nur am Handy, wo die
+   Bearbeitungsleiste zu ist; sie liegt als Etikett auf der Linie zum Partner (wie die Überschrift „Kinder“) */
+.p-hints { display: flex; flex-wrap: wrap; width: max-content; max-width: 100%; background: var(--panel); border: 1px solid var(--border-strong); border-radius: 19px; box-shadow: var(--shadow-sm); overflow: hidden; }
+/* Trennlinie als Schatten nach links und oben: passt nebeneinander wie untereinander, außen schneidet die Leiste sie ab */
+.p-hints button { flex: 1 0 auto; box-shadow: -1px -1px 0 var(--border); white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 4px 14px; border: 0; background: none; font: inherit; font-size: 13px; font-weight: 600; color: var(--accent); cursor: pointer; }
+.p-hints button .ico { flex: none; }
+.p-hints button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 99px; }
+.p-hints button:active { background: var(--accent-soft); }
+@media (hover: hover) { .p-hints button:hover { background: var(--accent-soft); } }
+#inspector > .p-hints { margin: 12px 16px; max-width: calc(100% - 32px); }
+.self-slot .p-hints { display: none; }
+@media (max-width: 860px) {
+  .self-slot { position: relative; }
+  .self-slot .p-hints { display: flex; position: absolute; z-index: 1; top: calc(100% + 8px); max-width: none; flex-wrap: nowrap; }
+  /* Tablet: Karte nur 208 px breit, daneben Geschwister und die Linie zu den Kindern – ohne Symbole und schmaler */
+  .self-slot .p-hints button { padding: 4px 10px; font-size: 12px; }
+  .self-slot .p-hints .ico { display: none; }
+}
+@container fam (max-width: 649px) {
+  .self-slot { flex-direction: column; align-items: center; }
+  .self-slot .p-hints { position: relative; top: auto; margin-top: 12px; max-width: 100%; flex-wrap: wrap; }
+  .self-slot .p-hints button { padding: 4px 14px; font-size: 13.5px; }
+  .self-slot .p-hints .ico { display: block; }
+}
+.ring .rings { display: block; }
+

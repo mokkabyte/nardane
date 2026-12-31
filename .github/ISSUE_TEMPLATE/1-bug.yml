@@ -1,0 +1,40 @@
+name: Something does not work
+description: A mistake in the app, the image or the documentation
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Please never post real names, dates or photos of your family here.** This page is public.
+        A security problem? Please [report it privately](https://github.com/mokkabyte/nardane/security/advisories/new) instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Ideally in the demo (`FT_DEMO=1`)
+      placeholder: |
+        1.
+        2.
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown at the bottom of the side menu
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, device, and how the app runs (Docker, Compose, Node)
+  - type: textarea
+    id: log
+    attributes:
+      label: Message in the server log, if any
+      description: "`docker logs nardane`; please remove email addresses and domains"
+      render: text

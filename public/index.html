@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>%NAME%</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" type="image/svg+xml" href="/img/favicon.svg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/img/favicon-16.png">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <meta name="theme-color" content="#6b1420" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#3e0b13" media="(prefers-color-scheme: dark)">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="%KURZNAME%">
+  <link rel="apple-touch-icon" sizes="180x180" href="/img/apple-touch-icon.png">
+  <!-- Kernmodule gleich mitladen statt Stufe für Stufe (spart auf dem Handy mehrere Wartezeiten) -->
+  <link rel="modulepreload" href="/js/app.js">
+  <link rel="modulepreload" href="/js/store.js">
+  <link rel="modulepreload" href="/js/ui.js">
+  <link rel="modulepreload" href="/js/inspector.js">
+  <link rel="modulepreload" href="/js/auth.js">
+  <link rel="modulepreload" href="/js/dates.js">
+  <link rel="modulepreload" href="/js/types.js">
+  <link rel="modulepreload" href="/js/i18n.js">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/views.css">
+  <link rel="stylesheet" href="/css/charts.css">
+  <link rel="stylesheet" href="/css/reports.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <link rel="stylesheet" href="/css/edit.css">
+  <link rel="stylesheet" href="/css/home.css">
+  <link rel="stylesheet" href="/css/contrib.css">
+  <link rel="stylesheet" href="/css/logo.css">
+</head>
+<body>
+  <div id="app" class="loading">
+    <button type="button" id="skip-link" class="skip-link" data-i18n="Zum Inhalt">Zum Inhalt</button>
+    <header class="toolbar">
+      <div class="tb-left">
+        <button type="button" class="icon-btn" id="btn-sidebar" title="Seitenleiste ein/aus" data-i18n-title="Seitenleiste ein/aus" aria-label="Seitenleiste ein/aus" data-i18n-aria="Seitenleiste ein/aus" aria-controls="sidebar" aria-expanded="false">
+          <svg class="ico-desk" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3h16v14H2zM7 3v14"/></svg>
+          <svg class="ico-mob" width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+        </button>
+        <a class="brand" href="#/home" title="Start" data-i18n-title="Start"><span class="brand-logo"></span><span id="tree-name">%NAME%</span></a>
+        <div class="nav-btns">
+          <button type="button" class="icon-btn" id="btn-back" title="Zurück" data-i18n-title="Zurück" aria-label="Zurück" data-i18n-aria="Zurück"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 4l-6 6 6 6"/></svg></button>
+          <button type="button" class="icon-btn" id="btn-fwd" title="Vorwärts" data-i18n-title="Vorwärts" aria-label="Vorwärts" data-i18n-aria="Vorwärts"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 4l6 6-6 6"/></svg></button>
+        </div>
+        <h1 id="view-title"></h1>
+      </div>
+      <div class="tb-right">
+        <div class="search-box">
+          <svg width="15" height="15" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M8.5 15a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM13.5 13.5 18 18"/></svg>
+          <input id="global-search" type="search" placeholder="Person suchen" data-i18n-placeholder="Person suchen" aria-label="Person suchen" data-i18n-aria="Person suchen" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+          <div id="search-results" hidden></div>
+        </div>
+        <button type="button" class="btn primary" id="btn-new-person" title="Neue Person anlegen" data-i18n-title="Neue Person anlegen">
+          <svg width="14" height="14" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M10 4v12M4 10h12"/></svg><span data-i18n="Person">Person</span>
+        </button>
+        <button type="button" class="icon-btn" id="btn-inspector" title="Bearbeitungsleiste ein/aus" data-i18n-title="Bearbeitungsleiste ein/aus" aria-label="Details und Bearbeiten" data-i18n-aria="Details und Bearbeiten" aria-controls="inspector" aria-expanded="false">
+          <svg class="ico-desk" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M2 3h16v14H2zM13 3v14"/></svg>
+          <svg class="ico-mob" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M13.5 3.5l3 3L7 16H4v-3z"/></svg>
+          <svg class="ico-view" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 9a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM3 18c0-4 3-6.5 7-6.5s7 2.5 7 6.5"/></svg>
+          <span class="ins-done" data-i18n="Fertig">Fertig</span>
+        </button>
+      </div>
+    </header>
+    <nav class="sidebar" id="sidebar" aria-label="Hauptmenü" data-i18n-aria="Hauptmenü"></nav>
+    <main id="view" tabindex="-1"></main>
+    <aside id="inspector" tabindex="-1" aria-label="Details und Bearbeiten" data-i18n-aria="Details und Bearbeiten"></aside>
+    <div id="backdrop"></div>
+  </div>
+  <div id="boot">
+    <div class="boot-logo"></div>
+    <p data-i18n="Stammbaum wird geladen …">Stammbaum wird geladen …</p>
+  </div>
+  <!-- Live-Bereiche müssen vor der ersten Meldung im Dokument stehen, sonst lesen Bildschirmleser nichts vor -->
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <div id="search-live" class="sr-only" role="status" aria-live="polite"></div>
+  <script>
+    // Sofort (vor dem Laden der Module): gewähltes Thema und Ladetext in der gewählten Sprache – kein Aufblitzen.
+    // Das Wörterbuch der gespeicherten Sprache gleich mitladen.
+    try {
+      var th = localStorage.getItem('ft.theme');
+      if (th && th !== 'auto') document.documentElement.dataset.theme = th;
+      var l = localStorage.getItem('ft.lang') || (navigator.languages || []).map(function (x) { return x.slice(0, 2).toLowerCase(); }).filter(function (x) { return /^(de|en|tr)$/.test(x); })[0] || '%SPRACHE%';
+      var txt = { en: 'Loading family tree…', tr: 'Soy ağacı yükleniyor …' }[l];
+      if (txt) {
+        document.documentElement.lang = l;
+        document.querySelector('#boot p').textContent = txt;
+        var pl = document.createElement('link');
+        pl.rel = 'modulepreload';
+        pl.href = '/js/i18n/' + l + '/index.js';
+        document.head.appendChild(pl);
+      }
+    } catch (e) { /* egal */ }
+  </script>
+  <script type="module" src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,51 @@
+# Tests on every change. image.yml calls this file again before a version is published.
+name: Tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions: {}
+
+concurrency:
+  group: test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Without browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: bash .github/run-tests.sh
+
+  # The same tests plus the two thirds that need a browser
+  browser:
+    name: With browser
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - run: npm install --no-save --no-package-lock playwright-core@1.66.1
+      - run: npx playwright-core install --with-deps --no-shell chromium
+      - run: sudo apt-get install --yes fonts-dejavu-core # two layout tests fail with narrower fonts
+      - name: Make sure the browser is found, otherwise its tests would be skipped
+        run: node -e 'import("./test/helfer/browser.mjs").then(async m => { const b = await m.launch(); if (!b) process.exit(1); await b.close(); })'
+      - run: bash .github/run-tests.sh

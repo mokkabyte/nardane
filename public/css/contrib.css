@@ -1,0 +1,98 @@
+/* Vorschläge („Korrektur oder Ergänzung senden“), Postfach „Vorschläge“, Aktionen in der Plausibilitätsprüfung.
+   Nur Farb-Tokens aus app.css – Hell/Dunkel ergibt sich daraus. */
+
+/* ---------- Dialog ---------- */
+.sg-dialog { display: flex; flex-direction: column; gap: 4px; }
+.sg-dialog textarea { width: 100%; resize: vertical; min-height: 64px; }
+.sg-target { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 8px; background: var(--panel-2); border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.sg-target b { display: block; }
+.sg-target small { display: block; }
+.sg-target .sg-who { padding: 0; }
+.sg-question { margin: 0 0 10px; padding: 8px 10px; border-left: 3px solid var(--warn); background: color-mix(in srgb, var(--warn) 9%, transparent); border-radius: 4px; font-size: 13px; line-height: 1.45; }
+.sg-current { margin: 0 0 6px; }
+.sg-preview:empty { display: none; }
+.sg-preview { margin: -4px 0 8px; }
+.sg-who.small, .sg-dialog > .sg-who { margin: 6px 0 0; }
+
+/* Fotos am Vorschlag: große Tippflächen, denn gewählt wird meist am Handy */
+.sg-pics { margin: 2px 0 8px; }
+.sg-pics-l { display: block; font-size: 12px; font-weight: 600; color: var(--muted); }
+.sg-pics .media-grid:empty { display: none; }
+.sg-pics p { margin: 6px 0 0; }
+.sg-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.sg-pick .btn { flex: 1 1 160px; justify-content: center; min-height: 44px; height: auto; white-space: normal; line-height: 1.25; }
+.sg-pic { cursor: default; }
+.sg-pic button { position: absolute; top: 0; right: 0; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border: 0; background: none; color: #fff; cursor: pointer; }
+.sg-pic button .ico { box-sizing: content-box; padding: 6px; border-radius: 50%; background: rgb(0 0 0 / .62); }
+.sg-pic button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+.sg-fail { margin: 8px 0 0; padding: 10px 12px; border-left: 3px solid var(--danger); background: color-mix(in srgb, var(--danger) 9%, transparent); border-radius: 4px; line-height: 1.45; }
+
+/* ---------- Postfach ---------- */
+.sg-pics .media-grid.big, .media-grid.big.sg-photos { grid-template-columns: repeat(auto-fill, minmax(94px, 1fr)); margin-top: 0; }
+.sg-photo .chip { position: absolute; left: 3px; right: 3px; bottom: 3px; justify-content: center; padding: 2px; font-size: 11px; line-height: 1.2; text-align: center; white-space: normal; border-radius: 9px; background: var(--panel); }
+.sg-photo.off img { opacity: .4; }
+.sg-photo.gone { cursor: default; border: 1.5px dashed var(--border-strong); }
+.sg-ph-taken { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.sg-view { display: flex; flex-direction: column; gap: 10px; }
+.sg-view p { margin: 0; }
+/* Knöpfe zum Entscheiden bleiben sichtbar, auch wenn Foto und Angaben höher sind als der Bildschirm */
+.sg-view .sg-pick { position: sticky; bottom: -12px; margin: 0; padding: 8px 0 12px; margin-bottom: -12px; background: var(--panel); }
+.sg-view .sg-pick .btn { flex-basis: 120px; }
+.sg-view .media-orig { margin-top: -4px; }
+/* Beim Entscheiden etwas kleiner, damit Haken und Titel ohne Scrollen zu sehen sind */
+.sg-view.decide .media-big { --h: 36vh; min-height: 120px; }
+.sg-view.decide .media-big.many { height: var(--h); }
+.sg-view.decide .media-big img { max-height: var(--h); }
+.sg-page { max-width: 920px; }
+.sg-pagehead p { max-width: 62ch; margin-top: 2px; }
+.sg-list { display: flex; flex-direction: column; gap: 12px; }
+.sg-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.sg-card.sg-fresh { box-shadow: inset 3px 0 0 var(--accent), var(--shadow-sm); }
+.sg-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.sg-who { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
+.sg-who > span { display: flex; flex-direction: column; min-width: 0; }
+.sg-who a { font-weight: 600; color: var(--text); text-decoration: none; }
+@media (hover: hover) { .sg-who a:hover { text-decoration: underline; } }
+.sg-who a.male { color: var(--male); }
+.sg-who a.female { color: var(--female); }
+.sg-who small { font-size: 12px; }
+.sg-status { flex: none; }
+.sg-st-open { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 45%, transparent); }
+.sg-st-accepted { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.sg-st-rejected { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); }
+.sg-st-withdrawn { color: var(--muted); }
+.sg-withdrawn, .sg-rejected { opacity: .92; }
+.sg-change { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; padding: 8px 10px; background: var(--panel-2); border-radius: var(--radius-sm); font-size: 14px; }
+.sg-field { font-size: 11.5px; font-weight: 600; color: var(--muted); flex-basis: 100%; }
+.sg-old { color: var(--muted); text-decoration: line-through; text-decoration-color: color-mix(in srgb, currentColor 55%, transparent); overflow-wrap: anywhere; }
+.sg-arrow { color: var(--faint); }
+.sg-new { color: var(--text); overflow-wrap: anywhere; }
+.sg-msg { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+/* Antwort neutral – farbig nur passend zum Status (übernommen grün, abgelehnt rot), sonst liest sie sich wie ein Fehler */
+.sg-answer { margin: 0; padding: 8px 10px; border-left: 3px solid var(--border-strong); background: var(--panel-2); border-radius: 4px; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13.5px; }
+.sg-accepted .sg-answer { border-left-color: var(--ok); background: color-mix(in srgb, var(--ok) 8%, var(--panel-2)); }
+.sg-rejected .sg-answer { border-left-color: var(--danger); }
+.sg-answer-l { display: block; font-size: 11.5px; font-weight: 600; color: var(--muted); margin-bottom: 2px; white-space: normal; }
+.sg-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; flex-wrap: wrap; }
+.sg-foot .btn-row { justify-content: flex-end; }
+
+/* ---------- Plausibilität: Aktionen am Befund ---------- */
+.ck-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.ck-acts .btn { height: 26px; }
+.ck-conv-opts { display: flex; flex-direction: column; gap: 4px; margin: 0 0 10px; }
+.ck-conv-opts label { display: flex; gap: 8px; align-items: flex-start; cursor: pointer; padding: 3px 0; }
+.ck-conv-opts input { margin-top: 3px; }
+.ck-conv-note { margin: 0 0 8px; padding: 8px 10px; background: var(--panel-2); border-radius: var(--radius-sm); font-size: 13px; }
+
+@media (max-width: 640px) {
+  .sg-view.decide .media-big { --h: 27vh; }
+  .sg-card { padding: 12px; }
+  .sg-head { flex-direction: column; gap: 6px; }
+  .sg-foot { flex-direction: column; align-items: stretch; }
+  .sg-foot .btn-row { justify-content: flex-start; }
+  .sg-foot .btn-row .btn { height: 36px; }
+  .ck-acts .btn { height: 34px; }
+  .sg-field, .sg-answer-l, .chip.sg-status { font-size: 12.5px; }
+}
+/* Touch (auch iPad): Knöpfe am Befund groß genug */
+@media (pointer: coarse) { .ck-acts .btn { height: 34px; } }

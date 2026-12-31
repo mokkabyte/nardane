@@ -1,0 +1,13 @@
+# Only the actions pinned in the workflows, at most one pull request a month. The app has no dependencies, and the image is built
+# from the current node:24-alpine each time.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    cooldown:
+      default-days: 14
+    groups:
+      actions:
+        patterns: ['*']

@@ -1,0 +1,11 @@
+data/
+backups/
+node_modules/
+.tmp/
+test-results/
+*.log
+.env
+.env.*
+!.env.example
+# Paths of your own computer for the browser tests
+test/helfer/lokal.mjs

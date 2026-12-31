@@ -1,0 +1,48 @@
+# Nardane with Docker Compose. Settings go into the file .env next to this one (template: .env.example), all are optional.
+#   docker compose up -d                              start
+#   docker compose logs                               shows the setup code on the first start
+#   docker compose pull && docker compose up -d       update
+services:
+  nardane:
+    image: ghcr.io/mokkabyte/nardane:${IMAGE_TAG:-latest}
+    # build: .          # instead of "image": run your own changes
+    container_name: nardane
+    restart: unless-stopped
+    stop_grace_period: 60s # time to finish a running backup
+    ports:
+      - "${PUBLISH:-5195}:5195"
+    volumes:
+      - data:/data
+    # The app needs no special rights and writes only to /data
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      APP_URL: ${APP_URL:-}
+      TZ: ${TZ:-}
+      FT_TRUST_PROXY: ${FT_TRUST_PROXY:-}
+      FT_SECURE_COOKIE: ${FT_SECURE_COOKIE:-}
+      FT_ALLOWED_HOSTS: ${FT_ALLOWED_HOSTS:-}
+      FT_ADMIN_EMAIL: ${FT_ADMIN_EMAIL:-}
+      FT_ADMIN_PASSWORD: ${FT_ADMIN_PASSWORD:-}
+      FT_ADMIN_NAME: ${FT_ADMIN_NAME:-}
+      FT_MEMBER_UPLOAD_MB: ${FT_MEMBER_UPLOAD_MB:-}
+      FT_MEMBER_QUOTA_MB: ${FT_MEMBER_QUOTA_MB:-}
+      FT_MIN_FREE_MB: ${FT_MIN_FREE_MB:-}
+      FT_BACKUPS: ${FT_BACKUPS:-}
+      FT_DIGEST: ${FT_DIGEST:-}
+      FT_DEMO: ${FT_DEMO:-}
+      FT_TILE_URL: ${FT_TILE_URL:-}
+      FT_TILE_ATTRIBUTION: ${FT_TILE_ATTRIBUTION:-}
+      FT_GEOCODER_URL: ${FT_GEOCODER_URL:-}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-}
+      SMTP_SECURE: ${SMTP_SECURE:-}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+      MAIL_FROM_NAME: ${MAIL_FROM_NAME:-}
+
+volumes:
+  data:
+    name: nardane
