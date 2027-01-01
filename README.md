@@ -329,6 +329,8 @@ Plain JavaScript modules, no framework, no build step. [docs/ARCHITECTURE.md](do
 [docs/PERMISSIONS.md](docs/PERMISSIONS.md) how access works. The source texts of the interface and the comments in the code are German;
 you may write in English. [CONTRIBUTING.md](CONTRIBUTING.md) has the rest.
 
+What may come next, and what will not, is in the [roadmap](ROADMAP.md).
+
 Found a security problem? Please report it confidentially, see [SECURITY.md](SECURITY.md).
 
 ## Licence

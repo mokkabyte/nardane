@@ -334,6 +334,8 @@ Einfache JavaScript-Module, kein Framework, kein Bauschritt. Was wo steht, zeigt
 geregelt ist, [docs/PERMISSIONS.md](docs/PERMISSIONS.md) (beide englisch). Die Ausgangstexte der Oberfläche und die Kommentare im Code sind
 deutsch. Alles Weitere in [CONTRIBUTING.md](CONTRIBUTING.md).
 
+Was noch kommen könnte und was nicht, steht in der [Roadmap](ROADMAP.md) (englisch).
+
 Eine Sicherheitslücke gefunden? Bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md).
 
 ## Lizenz

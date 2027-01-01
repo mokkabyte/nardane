@@ -331,6 +331,8 @@ Düz JavaScript modülleri; çatı yok, derleme adımı yok. Neyin nerede olduğ
 işlediğini [docs/PERMISSIONS.md](docs/PERMISSIONS.md) anlatır (ikisi de İngilizce). Arayüzün kaynak metinleri ve koddaki açıklamalar Almancadır.
 Gerisi [CONTRIBUTING.md](CONTRIBUTING.md) dosyasında.
 
+Bundan sonra nelerin gelebileceği ve nelerin planlanmadığı [yol haritasında](ROADMAP.md) yazıyor (İngilizce).
+
 Bir güvenlik açığı mı buldunuz? Lütfen gizli olarak bildirin, bkz. [SECURITY.md](SECURITY.md).
 
 ## Lisans
