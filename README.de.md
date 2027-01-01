@@ -23,7 +23,7 @@ im Browser öffnen. Passwort: `pomegranate-demo`. Die Datei zeigt dieselbe erfun
 
 Seit über zehn Jahren beschäftige ich mich mit der digitalen Erfassung meiner Familiengeschichte. In dieser Zeit habe ich zahlreiche Stammbaumprogramme ausprobiert – sowohl Open-Source-Lösungen als auch kostenpflichtige Programme. Einige davon habe ich sogar über mehrere Jahre genutzt. Jedes hatte seine Stärken, aber keines hat langfristig alle meine persönlichen Erwartungen erfüllt.
 
-Das war letztendlich der Grund, warum ich mit Nardane angefangen habe. Dank der heutigen Möglichkeiten der künstlichen Intelligenz konnte ich mit Unterstützung von Claude Code ein eigenes Projekt verwirklichen, das ich mir schon seit Jahren gewünscht habe.
+Das war letztendlich der Grund, warum ich mit Nardane angefangen habe. Ich habe Informatik studiert, aber nie als Softwareentwickler gearbeitet. Programmieren war immer eine Leidenschaft von mir, und ich habe immer wieder neue Projekte begonnen, konnte sie aber leider nie richtig umsetzen. Dank der heutigen Möglichkeiten der künstlichen Intelligenz konnte ich mit Unterstützung von Claude Code ein eigenes Projekt verwirklichen, das ich mir schon seit Jahren gewünscht habe.
 
 Mittlerweile nutze ich Nardane selbst für meine Familie. Auch andere nutzen die Anwendung bereits aktiv. Was im Alltag noch nicht passt, wird weiterentwickelt und verbessert.
 

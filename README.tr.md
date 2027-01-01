@@ -22,7 +22,7 @@ tarayıcıyla açın. Şifre: `pomegranate-demo`. Aynı hayalî aileyi gösterir
 
 On yılı aşkın süredir aile tarihimi dijital ortamda kayda geçirmekle uğraşıyorum. Bu süre içinde hem açık kaynaklı hem de ücretli pek çok soy ağacı programı denedim. Bazılarını yıllarca kullandım. Her birinin güçlü yanları vardı, ama hiçbiri uzun vadede kişisel beklentilerimin tamamını karşılamadı.
 
-Nardane projesine başlamamın asıl nedeni de buydu. Yapay zekânın bugün sunduğu imkânlar sayesinde ve Claude Code’un desteğiyle, yıllardır istediğim projeyi kendim hayata geçirebildim.
+Nardane projesine başlamamın asıl nedeni de buydu. Bilgisayar bilimleri okudum ama hiçbir zaman yazılım geliştirici olarak çalışmadım. Programlama benim için hep bir tutkuydu; sürekli yeni projelere başladım, ama ne yazık ki hiçbirini gerçekten tamamlayamadım. Yapay zekânın bugün sunduğu imkânlar sayesinde ve Claude Code’un desteğiyle, yıllardır istediğim projeyi kendim hayata geçirebildim.
 
 Artık Nardane uygulamasını kendi ailem için kullanıyorum. Başkaları da uygulamayı şimdiden etkin olarak kullanıyor. Günlük hayatta henüz uymayan ne varsa geliştiriliyor ve iyileştiriliyor.
 

@@ -23,7 +23,7 @@ a browser on a computer. Password: `pomegranate-demo`. It shows the invented fam
 
 For more than ten years I have been recording my family's history digitally. In that time I have tried numerous family tree programs, open source as well as paid ones. Some of them I even used for several years. Each had its strengths, but in the long run none of them met all of my personal expectations.
 
-That was ultimately why I started Nardane. Thanks to what artificial intelligence makes possible today, and with the support of Claude Code, I was able to build a project of my own that I had been wishing for for years.
+That was ultimately why I started Nardane. I studied computer science but never worked as a software developer. Programming has always been a passion of mine, and I kept starting new projects, but sadly I never managed to see them through. Thanks to what artificial intelligence makes possible today, and with the support of Claude Code, I was able to build a project of my own that I had been wishing for for years.
 
 By now I use Nardane for my own family. Others are already actively using the app as well. Whatever does not fit in everyday life yet is developed further and improved.
 
