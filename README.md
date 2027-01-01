@@ -19,6 +19,26 @@ can add what they know.
 **Look around without installing:** download [nardane-demo.html](https://github.com/mokkabyte/nardane/releases/latest/download/nardane-demo.html) and open it in
 a browser on a computer. Password: `pomegranate-demo`. It shows the invented family, to look at only.
 
+## Why Nardane exists – a few personal words
+
+For more than ten years I have been recording my family's history digitally. In that time I have tried numerous family tree programs, open source as well as paid ones. Some of them I even used for several years. Each had its strengths, but in the long run none of them met all of my personal expectations.
+
+That was ultimately why I started Nardane. Thanks to what artificial intelligence makes possible today, and with the support of Claude Code, I was able to build a project of my own that I had been wishing for for years.
+
+By now I use Nardane for my own family. Others are already actively using the app as well. Whatever does not fit in everyday life yet is developed further and improved.
+
+With Nardane I would especially like to reach people who have had a similar experience over the past years, but also those who simply want to use a finished solution without having to invest their own time in development.
+
+From the very beginning it was important to me that Nardane can be run entirely on your own hardware and that sensitive family data stays under your own control.
+
+If you would like to adapt Nardane to your needs, or develop it further with your own tools and AI agents, you are warmly invited to do so within the terms of the open source licence. Nobody has to ask my permission or let me know personally.
+
+I am of course open to constructive feedback, discussions, suggestions for improvement and support.
+
+My wish is to create something for the community with Nardane, and to bring some joy to people who may have been looking for the right solution for as long as I have.
+
+**If Nardane helps even a few of these people, the work has already been worth it for me.**
+
 ## Built with AI
 
 Nardane is vibe-coded: the ideas and decisions come from a human, the code was written by Claude, Anthropic's AI. Automated tests run on

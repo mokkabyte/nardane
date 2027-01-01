@@ -19,6 +19,26 @@ nur, was für ihn bestimmt ist, und kann ergänzen, was er weiß.
 **Ansehen ohne Installation:** [nardane-demo.html](https://github.com/mokkabyte/nardane/releases/latest/download/nardane-demo.html) herunterladen und am Computer
 im Browser öffnen. Passwort: `pomegranate-demo`. Die Datei zeigt dieselbe erfundene Familie; ändern lässt sich darin nichts.
 
+## Warum es Nardane gibt – ein paar persönliche Worte
+
+Seit über zehn Jahren beschäftige ich mich mit der digitalen Erfassung meiner Familiengeschichte. In dieser Zeit habe ich zahlreiche Stammbaumprogramme ausprobiert – sowohl Open-Source-Lösungen als auch kostenpflichtige Programme. Einige davon habe ich sogar über mehrere Jahre genutzt. Jedes hatte seine Stärken, aber keines hat langfristig alle meine persönlichen Erwartungen erfüllt.
+
+Das war letztendlich der Grund, warum ich mit Nardane angefangen habe. Dank der heutigen Möglichkeiten der künstlichen Intelligenz konnte ich mit Unterstützung von Claude Code ein eigenes Projekt verwirklichen, das ich mir schon seit Jahren gewünscht habe.
+
+Mittlerweile nutze ich Nardane selbst für meine Familie. Auch andere nutzen die Anwendung bereits aktiv. Was im Alltag noch nicht passt, wird weiterentwickelt und verbessert.
+
+Mit Nardane möchte ich insbesondere Menschen erreichen, denen es in den vergangenen Jahren ähnlich ergangen ist wie mir. Aber auch diejenigen, die einfach eine fertige Lösung nutzen möchten, ohne selbst Zeit in die Entwicklung investieren zu müssen.
+
+Mir war von Anfang an wichtig, dass Nardane vollständig im Eigenbetrieb genutzt werden kann und sensible Familiendaten unter der eigenen Kontrolle bleiben.
+
+Wer Nardane individuell anpassen oder mit eigenen Werkzeugen und KI-Agenten weiterentwickeln möchte, ist im Rahmen der Open-Source-Lizenz herzlich dazu eingeladen. Niemand muss mich dafür um Erlaubnis bitten oder mich persönlich darüber informieren.
+
+Für konstruktives Feedback, Diskussionen, Verbesserungsvorschläge und Unterstützung bin ich selbstverständlich offen.
+
+Mein Wunsch ist es, mit Nardane etwas für die Community zu schaffen und Menschen eine Freude zu machen, die vielleicht genauso lange wie ich nach einer passenden Lösung gesucht haben.
+
+**Wenn Nardane auch nur einigen dieser Menschen weiterhilft, hat sich die Arbeit für mich bereits gelohnt.**
+
 ## Mit KI gebaut
 
 Nardane ist „vibe-coded“: Die Ideen und Entscheidungen kommen von einem Menschen, den Code hat Claude geschrieben, die KI von Anthropic.

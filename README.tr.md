@@ -18,6 +18,26 @@ ağacını telefonda da bilgisayarda da tarayıcıdan görür. Herkes yalnızca 
 **Kurmadan göz atın:** [nardane-demo.html](https://github.com/mokkabyte/nardane/releases/latest/download/nardane-demo.html) dosyasını indirip bilgisayarda
 tarayıcıyla açın. Şifre: `pomegranate-demo`. Aynı hayalî aileyi gösterir, yalnızca bakmak içindir.
 
+## Nardane neden var? Birkaç kişisel söz
+
+On yılı aşkın süredir aile tarihimi dijital ortamda kayda geçirmekle uğraşıyorum. Bu süre içinde hem açık kaynaklı hem de ücretli pek çok soy ağacı programı denedim. Bazılarını yıllarca kullandım. Her birinin güçlü yanları vardı, ama hiçbiri uzun vadede kişisel beklentilerimin tamamını karşılamadı.
+
+Nardane projesine başlamamın asıl nedeni de buydu. Yapay zekânın bugün sunduğu imkânlar sayesinde ve Claude Code’un desteğiyle, yıllardır istediğim projeyi kendim hayata geçirebildim.
+
+Artık Nardane uygulamasını kendi ailem için kullanıyorum. Başkaları da uygulamayı şimdiden etkin olarak kullanıyor. Günlük hayatta henüz uymayan ne varsa geliştiriliyor ve iyileştiriliyor.
+
+Nardane ile özellikle son yıllarda benimle benzer şeyler yaşamış insanlara ulaşmak istiyorum. Ama aynı zamanda, geliştirmeye zaman ayırmak zorunda kalmadan hazır bir çözüm kullanmak isteyenlere de.
+
+Nardane uygulamasının tamamen kişinin kendi sunucusunda çalışabilmesi ve hassas aile verilerinin kişinin kendi denetiminde kalması benim için en baştan beri önemliydi.
+
+Nardane uygulamasını kendi ihtiyaçlarına göre uyarlamak ya da kendi araçları ve yapay zekâ ajanlarıyla geliştirmek isteyen herkes, açık kaynak lisansı çerçevesinde buna içtenlikle davetlidir. Bunun için kimsenin benden izin istemesi veya bana haber vermesi gerekmez.
+
+Yapıcı geri bildirimlere, tartışmalara, iyileştirme önerilerine ve desteğe elbette açığım.
+
+Dileğim, Nardane ile topluluk için bir şey ortaya koymak ve belki de benim kadar uzun süredir uygun bir çözüm arayan insanları sevindirmek.
+
+**Nardane bu insanlardan yalnızca birkaçına bile yardımcı olursa, verdiğim emek benim için şimdiden karşılığını bulmuş demektir.**
+
 ## Yapay zekâ ile geliştirildi
 
 Nardane “vibe coding” ile geliştirildi: Fikirler ve kararlar bir insana ait, kodu ise Anthropic’in yapay zekâsı Claude yazdı. Her değişiklikte
