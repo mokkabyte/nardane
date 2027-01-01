@@ -116,8 +116,11 @@ function applyPerm(p) {
     editable: conv(p?.editable), editableFamilies: conv(p?.editableFamilies), lockedParents: new Set(p?.lockedParents || []),
     // Fotos von Vorfahren: Personen, mit denen eigene Uploads verknüpft werden dürfen (nicht als Profilbild)
     mediaLinkable: new Set(Array.isArray(p?.mediaLinkable) ? p.mediaLinkable : []),
+    hidden: p?.hidden || {}, // Person → Anzahl Verborgener dahinter (nur mit Schalter im Profil)
   };
 }
+/** Wie viele Personen liegen hinter dieser, die das Konto nicht sieht? 0 = kein Hinweis. */
+export const hiddenBehind = id => S.perm.hidden?.[id] || 0;
 
 /**
  * Rechteprüfung im Browser (nur für die Oberfläche – entscheidend ist der Server):

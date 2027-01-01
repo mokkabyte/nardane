@@ -93,7 +93,8 @@ test('Zwei Sitzungen, dieselbe Notiz: beide Texte bleiben erhalten (zusammenfüh
   const soll = 'Anfang. Lange Geschichte vom Dorf.\nWar Schmied.';
   await bis(async () => (await lies('persons', p.id)).notes === soll, 'zusammengeführt');
   assert.equal(await b.inputValue('#inspector [data-pf=notes]'), soll);
-  assert.equal(await b.evaluate(() => localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('ft.pending.')) || '')), null);
+  // Der Browser leert den Speicher erst mit der Antwort, der Server hat den Text schon vorher
+  await bis(async () => (await b.evaluate(() => localStorage.getItem(Object.keys(localStorage).find(k => k.startsWith('ft.pending.')) || ''))) === null, 'nichts mehr ausstehend');
   await zu(a); await zu(b);
 });
 

@@ -4,9 +4,22 @@
 //   { version: '1.2.3', date: '2026-01-31', title: { de, en, tr }, items: [{ de, en, tr, admin? }] }
 // test/i18n.test.mjs prüft Vollständigkeit und Version.
 
-export const APP_VERSION = '1.0.1';
+export const APP_VERSION = '1.1.0';
 
 export const CHANGELOG = [
+  {
+    version: '1.1.0',
+    date: '2027-01-01',
+    title: { de: 'Zeigen, dass die Familie weitergeht', en: 'Show that the family goes on', tr: 'Ailenin devam ettiğini gösterin' },
+    items: [
+      {
+        de: 'Sieht jemand nur einen Teil des Stammbaums, kann an einer Person deiner Wahl stehen, wie viele weitere verborgen sind, z. B. „(+ 385 weitere Personen)“. Nur die Anzahl, keine Namen. Du schaltest es im Profil ein.',
+        en: 'If somebody sees only part of the tree, one person you choose can show how many more are hidden, e.g. ‘(+ 385 more people)’. Only the number, no names. You turn it on in the profile.',
+        tr: 'Biri soy ağacının yalnızca bir bölümünü görüyorsa, seçtiğiniz bir kişinin yanında kaç kişinin daha gizli olduğu yazabilir, örneğin “(+ 385 kişi daha)”. Yalnızca sayı, isim yok. Bunu profilde açarsınız.',
+        admin: true,
+      },
+    ],
+  },
   {
     version: '1.0.1',
     date: '2027-01-01',

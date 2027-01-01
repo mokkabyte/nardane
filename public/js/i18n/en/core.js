@@ -12,4 +12,7 @@ export default {
   '{app} · privater Stammbaum': '{app} · private family tree',
   'Freie Software (AGPL-3.0)': 'Free software (AGPL-3.0)',
   'Quelltext': 'Source code',
+  // ---- Hinweis auf verborgene Personen ----
+  '(+ {n} weitere Personen)': '(+ {n} more people)',
+  'Hier geht die Familie weiter. Dieser Teil ist für dich nicht freigegeben, du siehst nur die Anzahl. Möchtest du mehr sehen, frag den Administrator.': 'The family continues here. This part is not shared with you; you only see the number. If you would like to see more, please ask the administrator.',
 };

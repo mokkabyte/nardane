@@ -367,4 +367,13 @@ export default {
   'Bitte in der App unter „Import & Einstellungen“ → „Backups“ nachsehen und „Jetzt sichern“ wählen. Hilft das nicht, auf dem Server das Protokoll prüfen (docker logs {dienst}).': 'Lütfen uygulamada “İçe aktarma ve ayarlar” → “Yedekler” bölümüne bakın ve “Şimdi yedekle” seçeneğini kullanın. Bu işe yaramazsa sunucudaki günlüğü kontrol edin (docker logs {dienst}).',
   'Diese Nachricht kommt höchstens einmal am Tag.': 'Bu mesaj günde en fazla bir kez gönderilir.',
   'Sieht den freigegebenen Bereich, ergänzt Neues (Personen, Fotos), ändert selbst Angelegtes und den eigenen Haushalt.': 'Paylaşılan bölümü görür, yeni şeyler (kişi, fotoğraf) ekler; kendi eklediklerini ve kendi hanesini değiştirebilir.',
+  // ---- Hinweis auf verborgene Personen ----
+  'Hinweis auf Verborgene: {name}': 'Görünmeyen kişiler notu: {name}',
+  'Hinweis auf verborgene Personen zeigen': 'Görünmeyen kişiler için not göster',
+  'An einer Person deiner Wahl steht dann z. B. „(+ 120 weitere Personen)“: nur die Anzahl, keine Namen. Als privat markierte Personen zählen nicht mit.': 'Seçtiğiniz bir kişinin yanında örneğin “(+ 120 kişi daha)” yazar: yalnızca sayı, isim yok. Gizli olarak işaretlenen kişiler sayılmaz.',
+  'Steht bei': 'Gösterildiği kişi',
+  'Bei wem soll der Hinweis stehen?': 'Not kimin yanında gösterilsin?',
+  '<b>{name}</b> ist mit diesem Profil nicht oder nur als „Lebende Person“ zu sehen, deshalb erscheint kein Hinweis.': '<b>{name}</b> bu profille görünmüyor ya da yalnızca “Yaşayan kişi” olarak görünüyor, bu yüzden not gösterilmez.',
+  'Hinter <b>{name}</b> liegen weniger als 5 verborgene Personen, deshalb erscheint kein Hinweis.': '<b>{name}</b> üzerinden ulaşılan görünmeyen kişi sayısı 5’ten az, bu yüzden not gösterilmez.',
+  'insgesamt verborgen: {n}': 'toplam görünmeyen: {n}',
 };

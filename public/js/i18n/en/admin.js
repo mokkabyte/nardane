@@ -365,4 +365,13 @@ export default {
   'Bitte in der App unter „Import & Einstellungen“ → „Backups“ nachsehen und „Jetzt sichern“ wählen. Hilft das nicht, auf dem Server das Protokoll prüfen (docker logs {dienst}).': 'Please check in the app under ‘Import & settings’ → ‘Backups’ and choose ‘Back up now’. If that does not help, check the log on the server (docker logs {dienst}).',
   'Diese Nachricht kommt höchstens einmal am Tag.': 'You will receive this message at most once a day.',
   'Sieht den freigegebenen Bereich, ergänzt Neues (Personen, Fotos), ändert selbst Angelegtes und den eigenen Haushalt.': 'Sees the part of the tree shared with them, adds new things (people, photos), and can change what they added themselves and their own household.',
+  // ---- Hinweis auf verborgene Personen ----
+  'Hinweis auf Verborgene: {name}': 'Note about hidden people: {name}',
+  'Hinweis auf verborgene Personen zeigen': 'Show a note about hidden people',
+  'An einer Person deiner Wahl steht dann z. B. „(+ 120 weitere Personen)“: nur die Anzahl, keine Namen. Als privat markierte Personen zählen nicht mit.': 'A person of your choice then shows e.g. ‘(+ 120 more people)’: only the number, no names. People marked as private are not counted.',
+  'Steht bei': 'Shown at',
+  'Bei wem soll der Hinweis stehen?': 'Who should the note be shown at?',
+  '<b>{name}</b> ist mit diesem Profil nicht oder nur als „Lebende Person“ zu sehen, deshalb erscheint kein Hinweis.': 'With this profile, <b>{name}</b> is not visible or only appears as ‘Living person’, so no note is shown.',
+  'Hinter <b>{name}</b> liegen weniger als 5 verborgene Personen, deshalb erscheint kein Hinweis.': 'There are fewer than 5 hidden people behind <b>{name}</b>, so no note is shown.',
+  'insgesamt verborgen: {n}': 'hidden in total: {n}',
 };

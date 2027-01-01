@@ -9,7 +9,7 @@ import { pipeline } from 'node:stream';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { TreeDB, ENTITIES, ENTITY_LABEL, REFS, ROLE_CAPS, sameVal, dbTrouble, httpError } from './lib/db.mjs';
 import { importGedcom, exportGedcom, decodeGedcom, countKnown } from './lib/gedcom.mjs';
-import { computeAccess, filterTree, dropPrivate, mediaFileName, checkOp, finishBatch, assertScopeKept, previewGrant, previewProfile, normalizeGrant, permsOf, treePerm, ANON_NAME } from './lib/scope.mjs';
+import { computeAccess, filterTree, dropPrivate, mediaFileName, checkOp, finishBatch, assertScopeKept, previewGrant, previewProfile, normalizeGrant, permsOf, treePerm, hiddenBehind, ANON_NAME } from './lib/scope.mjs';
 import * as mail from './lib/mail.mjs';
 import * as backup from './lib/backup.mjs';
 import * as auth from './lib/auth.mjs';
@@ -1150,7 +1150,7 @@ async function profilesApi(req, res, me, method, id) {
     return send(res, 200, db.profiles().map(p => { const pv = safePreview(p.rules, data); return { ...p, count: pv?.count ?? null, broken: pv?.broken ?? 0 }; }));
   }
   const body = method === 'POST' || method === 'PUT' ? await readJSON(req, 256 * 1024) : null;
-  if (method === 'POST' && id === 'preview') return send(res, 200, previewProfile(normRules(body.rules), allData(), { unnamed: tr(res.ftLang, 'Unbenannt') }));
+  if (method === 'POST' && id === 'preview') return send(res, 200, previewProfile(normRules(body.rules), allData(), { unnamed: tr(res.ftLang, 'Unbenannt'), hint: checkPerson(body.hint_person_id) }));
   // Einladen: vorhandenes Profil, das für diese Person genau denselben Ausschnitt zeigt (statt eines weiteren gleichen)
   if (method === 'POST' && id === 'match') {
     const pid = checkPerson(body.person_id);
@@ -1163,7 +1163,10 @@ async function profilesApi(req, res, me, method, id) {
     // Nur bei neuem bzw. geändertem Namen prüfen: vorhandene Daten können doppelte Namen haben (z. B. nach einer Migration)
     const changed = !cur || cur.name.toLowerCase() !== name.toLowerCase();
     if (changed && db.profiles().some(p => p.id !== id && p.name.toLowerCase() === name.toLowerCase())) throw httpError(409, 'Ein Profil mit diesem Namen gibt es schon.');
-    return { name, description: cleanMessage(textIn(body.description)).slice(0, 300), rules: 'rules' in body ? normRules(body.rules) : undefined };
+    return {
+      name, description: cleanMessage(textIn(body.description)).slice(0, 300), rules: 'rules' in body ? normRules(body.rules) : undefined,
+      hint_person_id: 'hint_person_id' in body ? checkPerson(body.hint_person_id) : undefined,
+    };
   };
   if (method === 'POST' && !id) {
     const f = fields();
@@ -1806,12 +1809,28 @@ async function runModule(fn, req, res, me, method, parts) {
 
 /**
  * Inhalts-Kennung des gefilterten Stands eines Mitglieds (Datensatz + Rechte, ohne Sprache): ändert sich nur, wenn sich
- * sein Ausschnitt ändert – Änderungen an verborgenen Personen oder fremden Konten bleiben unsichtbar (kein Zähler).
+ * sein Ausschnitt ändert – Änderungen an verborgenen Personen oder fremden Konten bleiben unsichtbar (kein Zähler). Vom Hinweis
+ * auf Verborgene geht deshalb nur ein, an wem er steht, nie die Anzahl.
  */
 function contentTag(user, v = view(user)) {
   v.tag ||= crypto.createHash('sha256').update(JSON.stringify(filtered(user, v))).update('\0').update(JSON.stringify(treePerm(v.access)))
-    .digest('base64url').slice(0, 24);
+    .update(v.access.hint ? `\0${v.access.hint}` : '').digest('base64url').slice(0, 24);
   return v.tag;
+}
+/**
+ * Anzahl Verborgener für den Hinweis im Baum (null ohne Schalter im Profil): je Konto nur einmal am Tag gezählt und wenn ein
+ * Administrator seine Profile ändert. Sonst verriete die Zahl den Augenblick jeder Eintragung – auch bei gleichem contentTag,
+ * denn neu aufgebaut wird die Antwort schon für eine andere Sprache oder eine eigene Aufgabe.
+ */
+let hints = { day: '', of: new Map() }; // user id → { key, hidden }
+function hiddenFor(user, v, day) {
+  if (!v.access.hint) return null;
+  if (hints.day !== day) hints = { day, of: new Map() };
+  const key = JSON.stringify(v.grants);
+  let h = hints.of.get(user.id);
+  if (h?.key !== key) hints.of.set(user.id, (h = { key, hidden: hiddenBehind(v.access) }));
+  const shown = v.access.hint.filter(id => h.hidden[id]);
+  return shown.length ? Object.fromEntries(shown.map(id => [id, h.hidden[id]])) : null;
 }
 /**
  * Datenstand für GET /api/version und X-FT-Version: Admins der globale Zähler, Mitglieder die Inhalts-Kennung ihres
@@ -1834,7 +1853,8 @@ function sendTree(req, res, me) {
   if (etagMatch(req.headers['if-none-match'], etag)) { res.writeHead(304, h); return res.end(); }
   let c = treeCache.get(me.user.id);
   if (!c || c.etag !== etag) {
-    c = { etag, json: Buffer.from(JSON.stringify({ ...anonNames(filtered(me.user, v), lang), perm: treePerm(v.access) })) };
+    const hidden = hiddenFor(me.user, v, day);
+    c = { etag, json: Buffer.from(JSON.stringify({ ...anonNames(filtered(me.user, v), lang), perm: { ...treePerm(v.access), ...(hidden ? { hidden } : {}) } })) };
     treeCache.set(me.user.id, c);
   }
   c.used = Date.now();

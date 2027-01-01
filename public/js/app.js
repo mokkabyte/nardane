@@ -13,7 +13,8 @@ import { authRoute, showAuthRoute, showLogin, showSetup, renderUserMenu, readOnl
 import { t, th, tn, N_, fmtNum, setLang, detectLang, rememberLang, getLang, takeLangPicked } from './i18n.js';
 import { APP_VERSION } from './changelog.js';
 import { NAME } from './marke.js';
-import { hasUnseenNews, freshRelease } from './news-badge.js';
+import { hasUnseenNews, freshRelease, markNewsSeen } from './news-badge.js';
+import { changelogFor } from './versionen.js';
 
 // Android/Chrome: Installationsangebot so früh wie möglich abfangen – es kommt oft, bevor die Startseite (home.js)
 // geladen ist. home.js liest window.ftInstallPrompt und bietet dann einen eigenen Knopf „Installieren“ an.
@@ -745,6 +746,8 @@ async function boot() {
 function announceRelease() {
   const rel = freshRelease();
   if (!rel || location.hash.startsWith('#/news')) return;
+  // Nur Neues für Administratoren: bei allen anderen weder Meldung noch Punkt, auch der Titel geht sie nichts an
+  if (!changelogFor(getLang(), { admin: St.can('admin') }).some(v => v.version === rel.version)) return markNewsSeen();
   const title = rel.title[getLang()] || rel.title.de;
   toast(t('Neu in Version {v}: {title}', { v: rel.version.replace(/\.0$/, ''), title }), 'info', 9000, { action: t('Ansehen'), onAction: () => go('#/news') });
 }

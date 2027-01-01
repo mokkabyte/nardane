@@ -4,7 +4,7 @@
 //  · Rollen   – WAS jemand darf: Bearbeiten / Ergänzen / Hochladen / Exportieren
 import * as St from '../store.js';
 import { S } from '../store.js';
-import { $, $$, esc, icon, toast, errorToast, modal, confirmDialog, pickPerson, avatar, relTime, fmtDateTime, copyText, popupMenu, emptyState } from '../ui.js';
+import { $, $$, esc, icon, toast, errorToast, modal, confirmDialog, pickPerson, avatar, relTime, fmtDateTime, copyText, popupMenu, emptyState, hiddenText } from '../ui.js';
 import { initialsOf, roleName } from '../auth.js';
 import { t, tn, N_, LANGS, isLang, getLang, fmtNum, compare, translate } from '../i18n.js';
 import { NAME } from '../marke.js';
@@ -94,7 +94,9 @@ export function ruleSummary(raw) {
   if (g.hide_living) out.push(t('Lebende ausgeblendet'));
   return { text: out.join(' · '), broken: !sc.noRoot && !who };
 }
-const rulesText = p => (p.rules || []).map(r => ruleSummary(r).text).join('; ') || t('Keine Regel – zeigt niemanden');
+/** „Hinweis auf Verborgene: Ali Muster“, wenn das Profil die Anzahl an einer Person nennt, sonst '' */
+const hintSummary = p => { const name = p.hint_person_id && pName(p.hint_person_id); return name ? t('Hinweis auf Verborgene: {name}', { name }) : ''; };
+const rulesText = p => [...(p.rules || []).map(r => ruleSummary(r).text), hintSummary(p)].filter(Boolean).join('; ') || t('Keine Regel – zeigt niemanden');
 
 // ---------- Daten & Zustand ----------
 
@@ -342,7 +344,7 @@ function profileCard(p) {
       <div class="pf-title"><h3>${esc(p.name)}</h3>${p.description ? `<p class="muted small">${esc(p.description)}</p>` : ''}</div>
       <span class="pf-count" title="${esc(t('Sichtbare Personen'))}">${icon('eye', 13)} ${p.count == null ? '?' : fmtNum(p.count)}</span>
     </div>
-    <ul class="pf-rules">${rules || `<li class="warn-text">${esc(t('Keine Regel – zeigt niemanden'))}</li>`}</ul>
+    <ul class="pf-rules">${rules || `<li class="warn-text">${esc(t('Keine Regel – zeigt niemanden'))}</li>`}${hintSummary(p) ? `<li>${esc(hintSummary(p))}</li>` : ''}</ul>
     <div class="pf-users">${us.length ? `${icon('users', 14)}${us.map(u => `<span class="chip">${esc(u.name || u.email)}</span>`).join('')}` : `<span class="muted small">${esc(t('Noch niemandem zugewiesen'))}</span>`}</div>
     <div class="pf-card-foot">
       <button type="button" class="btn small">${icon('edit', 13)} ${esc(t('Bearbeiten'))}</button>
@@ -922,7 +924,7 @@ const pickRootMsg = (bad, count, dot) => (count > 1
  */
 function profileDialog(p, { nested = false, root = null, onSaved } = {}) {
   const isNew = !p?.id;
-  const st = { rules: (p?.rules || []).map(normRule), users: new Set((p?.users || []).map(u => u.id)) };
+  const st = { rules: (p?.rules || []).map(normRule), users: new Set((p?.users || []).map(u => u.id)), hint: St.person(p?.hint_person_id)?.id || null };
   if (!st.rules.length && !p) st.rules.push(newRule(root));
   const assigned = isNew ? [] : p.users || [];
   const members = users.filter(u => u.role !== 'admin');
@@ -941,6 +943,7 @@ function profileDialog(p, { nested = false, root = null, onSaved } = {}) {
       <div class="uf-sec-head"><h4>${esc(t('Wer ist sichtbar?'))}</h4><button type="button" class="btn small" id="pf-radd">${icon('plus', 13)} ${esc(t('Weitere Regel'))}</button></div>
       <p class="muted small sec-lead">${esc(t('Jede Regel geht von einer Bezugsperson aus, mehrere Regeln ergänzen sich. Ob jemand nur ansehen oder auch ändern darf, legt seine Rolle fest.'))}</p>
       <div id="pf-rules"></div>
+      <div id="pf-hint"></div>
       <div class="rule-preview" id="pf-prev" aria-live="polite"></div>
     </div>
     ${nested ? `<p class="muted small">${esc(t('Das neue Profil wird im Benutzer-Dialog gleich ausgewählt.'))}</p>` : `<div class="uf-sec">
@@ -969,7 +972,7 @@ function profileDialog(p, { nested = false, root = null, onSaved } = {}) {
     foot?.classList.add('loading');
     prevT = setTimeout(async () => {
       let r;
-      try { r = await St.api('POST', '/api/profiles/preview', { rules: st.rules.map(apiRule) }); } catch (e) {
+      try { r = await St.api('POST', '/api/profiles/preview', { rules: st.rules.map(apiRule), hint_person_id: st.hint }); } catch (e) {
         if (seq === prevSeq) msg(`<span class="warn-text small">${esc(t('Vorschau nicht möglich: {error}', { error: e.message }))}</span>`);
         return;
       }
@@ -978,9 +981,27 @@ function profileDialog(p, { nested = false, root = null, onSaved } = {}) {
       const c = +r.count || 0, np = { n: fmtNum(c) };
       const anon = r.anonymized ? ` <span class="muted">${esc(t('– davon {n} lebend, nur als „Lebende Person“', { n: fmtNum(r.anonymized) }))}</span>` : '';
       msg(`<div class="gp-count">${icon('eye', 14)}<span data-count="${c}">${tn(c, 'Dieses Profil zeigt <b>{n} Person</b>', 'Dieses Profil zeigt <b>{n} Personen</b>', np)}${anon}</span></div>
-        ${sample.length ? `<div class="gp-sample">${sample.map(n => `<span class="chip">${esc(typeof n === 'string' ? n : n?.name || '')}</span>`).join('')}${r.count > sample.length ? '<span class="muted small">…</span>' : ''}</div>` : ''}`,
+        ${sample.length ? `<div class="gp-sample">${sample.map(n => `<span class="chip">${esc(typeof n === 'string' ? n : n?.name || '')}</span>`).join('')}${r.count > sample.length ? '<span class="muted small">…</span>' : ''}</div>` : ''}${st.hint ? `<p class="gp-hint">${hintPreview(r)}</p>` : ''}`,
       `${icon('eye', 14)}<span>${tn(c, 'zeigt <b>{n} Person</b>', 'zeigt <b>{n} Personen</b>', np)}</span>`);
     }, 300);
+  };
+  // Hinweis auf Verborgene: Was steht beim Mitglied – und wenn nichts, warum?
+  const hintPreview = r => {
+    const name = esc(pName(st.hint)), all = S.data.persons.length - r.count;
+    if (r.hidden == null) return t('<b>{name}</b> ist mit diesem Profil nicht oder nur als „Lebende Person“ zu sehen, deshalb erscheint kein Hinweis.', { name });
+    if (!r.hidden) return t('Hinter <b>{name}</b> liegen weniger als 5 verborgene Personen, deshalb erscheint kein Hinweis.', { name });
+    return `<b>${name} ${esc(hiddenText(r.hidden))}</b> · ${esc(t('insgesamt verborgen: {n}', { n: fmtNum(all) }))}`;
+  };
+  const drawHint = () => {
+    $('#pf-hint', body).innerHTML = `<label class="check"><input type="checkbox" data-hint-on${st.hint ? ' checked' : ''}> ${esc(t('Hinweis auf verborgene Personen zeigen'))}</label>
+      <p class="muted small">${esc(t('An einer Person deiner Wahl steht dann z. B. „(+ 120 weitere Personen)“: nur die Anzahl, keine Namen. Als privat markierte Personen zählen nicht mit.'))}</p>
+      ${st.hint ? `<div class="grant-root"><span>${esc(t('Steht bei'))}</span>${personChip(st.hint)}<button type="button" class="btn small" data-hint-pick>${esc(t('Ändern'))}</button></div>` : ''}`;
+    preview();
+  };
+  const pickHint = async () => {
+    const c = await pickPerson({ title: t('Bei wem soll der Hinweis stehen?'), allowNew: false });
+    if (c?.id) st.hint = c.id;
+    drawHint();
   };
   const drawRules = () => {
     $('#pf-rules', body).innerHTML = st.rules.length ? st.rules.map((g, i) => ruleCard(g, i, st.rules.length)).join('')
@@ -1002,6 +1023,7 @@ function profileDialog(p, { nested = false, root = null, onSaved } = {}) {
       $(`.rule[data-ri="${st.rules.length - 1}"]`, body)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       return;
     }
+    if (tg.closest('[data-hint-pick]')) { await pickHint(); return; }
     const card = tg.closest('.rule[data-ri]');
     if (!card) return;
     const i = +card.dataset.ri, g = st.rules[i];
@@ -1014,6 +1036,13 @@ function profileDialog(p, { nested = false, root = null, onSaved } = {}) {
   body.addEventListener('change', e => {
     const tg = e.target;
     if (tg.type === 'checkbox' && tg.closest('#pf-users')) { if (tg.checked) st.users.add(tg.value); else st.users.delete(tg.value); return; }
+    if ('hintOn' in tg.dataset) {
+      // Meist gemeint: der eine Ehepartner der Bezugsperson („die Familie meiner Frau“ → ihr Mann)
+      const ps = tg.checked ? St.partnersOf(st.rules[0]?.root_person_id) : [];
+      st.hint = ps.length === 1 ? ps[0].id : null;
+      if (tg.checked && !st.hint) pickHint(); else drawHint();
+      return;
+    }
     const k = tg.dataset.rk;
     const card = tg.closest('.rule[data-ri]');
     if (!k || !card) return;
@@ -1037,6 +1066,7 @@ function profileDialog(p, { nested = false, root = null, onSaved } = {}) {
   });
 
   drawRules();
+  drawHint();
   const m = modal({
     title: isNew ? (p ? t('Profil kopieren') : t('Neues Profil')) : t('Profil „{name}“ bearbeiten', { name: p.name }), body, width: 700,
     buttons: [
@@ -1048,7 +1078,7 @@ function profileDialog(p, { nested = false, root = null, onSaved } = {}) {
           const bad = st.rules.findIndex(g => !SCOPES[g.scope].noRoot && !g.root_person_id);
           if (bad >= 0) { toast(pickRootMsg(bad, st.rules.length, false), 'error'); return false; }
           if (!st.rules.length && !(await confirmDialog(t('Ohne Regel zeigt dieses Profil niemanden. Trotzdem speichern?'), { title: t('Keine Regel'), ok: t('Speichern') }))) return false;
-          const data = { name, description: $('[name=pdesc]', body).value.trim(), rules: st.rules.map(apiRule) };
+          const data = { name, description: $('[name=pdesc]', body).value.trim(), rules: st.rules.map(apiRule), hint_person_id: st.hint };
           if (!nested) data.users = [...st.users].filter(id => members.some(u => u.id === id));
           const saved = await St.api(isNew ? 'POST' : 'PUT', isNew ? '/api/profiles' : `/api/profiles/${encodeURIComponent(p.id)}`, data);
           toast(isNew ? t('Profil „{name}“ angelegt', { name: saved?.name || name }) : t('Gespeichert'), 'ok');

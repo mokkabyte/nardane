@@ -91,6 +91,16 @@ main#view.view-tree, main#view.view-charts { overflow: hidden; }
 .tree-cards.lod-low .tcard .pcard-dates { display: none; }
 .tree-cards.lod-low .tcard .pcard-name { font-size: 17px; font-weight: 600; line-height: 1.2; }
 
+/* Hinweis „(+ n weitere Personen)“ über der Karte, höher, wenn dort schon ein Knopf sitzt; eigener Grund, damit Linien ihn nicht durchstreichen */
+.tcard .pcard-more {
+  position: absolute; left: 50%; bottom: calc(100% + 5px); transform: translateX(-50%); margin: 0; border-radius: 6px;
+  width: max-content; max-width: 100%; /* nie breiter als die Karte: Am Handy steht sie fast am Bildrand */
+  color: var(--text); background: color-mix(in srgb, var(--canvas-a) 88%, transparent);
+}
+.tcard.selected .pcard-more, .tcard.root .pcard-more { bottom: calc(100% + 10px); }
+.tcard.top-btn .pcard-more { bottom: calc(100% + 20px); max-width: none; } /* darüber ist nur Platz für eine Zeile */
+.lod-low .pcard-more { display: none; } /* Übersicht: wäre nicht lesbar und sähe aus wie „+n“ zum Aufklappen */
+
 /* Auf- und Zuklappen: left/top setzt tree.js auf den Kartenrand (Mitte oben/unten bzw. obere Ecke) */
 .tree-more {
   position: absolute; z-index: 1;
@@ -277,6 +287,8 @@ main#view.view-tree, main#view.view-charts { overflow: hidden; }
   .tree-cards:not(.lod-low) .tcard { gap: 8px; padding-left: 8px; padding-right: 8px; }
   .tree-cards:not(.lod-low) .tcard .pcard-name { font-size: 15.5px; line-height: 1.16; }
   .tree-cards .tcard .pcard-dates { font-size: 14px; margin-top: 1px; }
+  .tcard .pcard-more { font-size: 13.5px; }
+  .tcard.top-btn .pcard-more { bottom: calc(100% + 34px); }
   .tree-cards:not(.lod-low) .tcard .pcard-photo > * { width: 36px; height: 36px; }
 }
 

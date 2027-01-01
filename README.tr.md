@@ -28,7 +28,8 @@ değil 😉 Geri kalan herkese kapımız açık, koda eleştirel gözle bakanlar
 
 - **Soy ağacı:** etkileşimli ağaç, aile görünümü, kişi listesi, olaylar, haritada yerler, fotoğraflar, kaynaklar ve yapılacaklar
 - **Akrabalar da katılır:** Roller kimin ne yapabileceğini, profiller ağacın hangi bölümünü göreceğini belirler. Yaşayan kişiler
-  gizlenebilir. Düzenleme izni olmayanlar düzeltme ve fotoğrafları öneri olarak gönderir
+  gizlenebilir. İsterseniz seçtiğiniz bir kişinin yanında, kullanıcının göremediği kaç kişi daha olduğu yazar: “(+ 385 kişi daha)”, isim olmadan.
+  Düzenleme izni olmayanlar düzeltme ve fotoğrafları öneri olarak gönderir
 - **Hatalar geri alınabilir.** Değişiklik geçmişi kimin neyi ne zaman değiştirdiğini gösterir, bir yönetici değişiklikleri geri alabilir. Uygulama
   her içe aktarmadan önce bir yedek alır; çünkü içe aktarma ancak bu yedek geri yüklenerek geri alınabilir
 - **Grafikler ve raporlar:** atalar, torunlar, kum saati, yelpaze, zaman çizelgesi; kişi raporu, aile sayfası, tam cümlelerle yaşam öyküsü,

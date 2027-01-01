@@ -29,6 +29,7 @@ is welcome, critical eyes on the code included.
 
 - **Family tree** with an interactive tree, a family view, a list of people, events, places on a map, photos, sources and to-dos
 - **Relatives take part:** roles decide what somebody may do, profiles decide which part of the tree they see. Living people can be hidden.
+  If you like, one person shows how many more people a relative cannot see: "(+ 385 more people)", without any names.
   Those who may not edit send corrections and photos as suggestions
 - **Mistakes can be undone.** The change log shows who changed what and when, and an administrator can take changes back. The app makes a
   backup before every import, because an import can only be taken back by restoring it

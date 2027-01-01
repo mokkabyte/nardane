@@ -1,7 +1,7 @@
 // Interaktiver Baum: Sanduhr um die aktuelle Person (Vorfahren oben, Nachkommen mit Partnern unten).
 import * as St from '../store.js';
 import { S } from '../store.js';
-import { esc, icon, avatar, genderClass, emptyState, personMissing, personCardLabel } from '../ui.js';
+import { esc, icon, avatar, genderClass, emptyState, personMissing, personCardLabel, hiddenMore, hiddenNote } from '../ui.js';
 import { layoutTree, panZoom } from '../treelayout.js';
 import { t, tn, N_, fmtNum } from '../i18n.js';
 import { fmtDate } from '../dates.js';
@@ -66,6 +66,7 @@ function cardHtml(c, cur) {
   if (c.role === 'sib') cls.push('sib');
   if (c.dup) cls.push('dup');
   if (c.id === cur) cls.push('selected');
+  if (c.moreUp || c.shutUp || c.sibs) cls.push('top-btn'); // Knopf am oberen Rand: Hinweis auf Verborgene darüber
   const span = St.lifespan(p);
   const lab = St.label(p.label_id);
   const who = `${St.fullName(p)}${span ? ` (${span})` : ''}${c.half ? ` – ${t('Halbgeschwister')}` : ''}`;
@@ -77,7 +78,7 @@ function cardHtml(c, cur) {
     <div class="pcard-text">
       <div class="pcard-name">${nameHtml(p)}</div>
       <div class="pcard-dates"><span>${span ? esc(span) : `<i class="faint">${esc(t('Keine Daten'))}</i>`}</span></div>
-    </div>
+    </div>${hiddenMore(p)}
   </div>${foldButtons(c, p)}`;
 }
 
@@ -269,6 +270,7 @@ function fillSheet(pid) {
   const rel = relationToMe(pid);
   sh.querySelector('.ts-dates').innerHTML = (rel ? `<div class="ts-rel" title="${esc(rel.title)}">${esc(rel.label)}</div>` : '') + sheetDates(p);
   sh.querySelector('.ts-head').className = `ts-head ${genderClass(p)}`;
+  sh.querySelector('.ts-more').innerHTML = hiddenNote(p);
 }
 
 function openSheet(pid) {
@@ -372,6 +374,7 @@ function render(el, route) {
         <div class="ts-text"><div class="ts-name" id="tree-sheet-name"></div><div class="ts-dates"></div></div>
         <button class="icon-btn ts-close" data-sheet="close" title="${esc(t('Schließen'))}" aria-label="${esc(t('Schließen'))}">${icon('close', 18)}</button>
       </div>
+      <div class="ts-more"></div>
       <div class="ts-actions">
         <button class="btn" data-sheet="center">${icon('tree', 16)}<span>${esc(t('Hier zentrieren'))}</span></button>
         <button class="btn" data-sheet="family">${icon('family', 16)}<span>${esc(t('Familienansicht'))}</span></button>

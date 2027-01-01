@@ -29,7 +29,8 @@ Ordnung 😉 Alle anderen sind willkommen, gern auch mit kritischem Blick in den
 
 - **Stammbaum** mit interaktivem Baum, Familienansicht, Personenliste, Ereignissen, Orten auf der Karte, Fotos, Quellen und To-dos
 - **Verwandte machen mit:** Rollen legen fest, was jemand darf, Profile, welchen Teil des Stammbaums er sieht. Lebende Personen lassen
-  sich ausblenden. Wer nicht bearbeiten darf, schickt Korrekturen und Fotos als Vorschlag
+  sich ausblenden. Auf Wunsch steht an einer Person, wie viele weitere jemand nicht sieht: „(+ 385 weitere Personen)“, ohne Namen.
+  Wer nicht bearbeiten darf, schickt Korrekturen und Fotos als Vorschlag
 - **Fehler lassen sich rückgängig machen.** Das Änderungsprotokoll zeigt, wer wann was geändert hat, und ein Administrator kann Änderungen
   zurücknehmen. Vor jedem Import legt die App eine Sicherung an, denn ein Import lässt sich nur durch deren Wiederherstellung zurücknehmen
 - **Diagramme und Berichte:** Vorfahren, Nachkommen, Sanduhr, Fächer, Zeitleiste; Personenbericht, Familienblatt, Lebensgeschichte in

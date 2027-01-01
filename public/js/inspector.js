@@ -11,7 +11,7 @@ import { trCase } from './tr-grammar.js';
 import {
   $, $$, esc, icon, avatar, genderSymbol, genderClass, toast, errorToast, modal,
   confirmDialog, personLink, ensurePlace, resizeImage, pickFile, refreshPlaceList, pickPerson, dateIssueText,
-  placeholder,
+  placeholder, hiddenNote,
 } from './ui.js';
 import { householdOnly, canUnlinkChild } from './relatives.js';
 import { initConflicts, openConflict } from './conflict.js';
@@ -1054,7 +1054,7 @@ function inspectorHTML(p) {
 
   const meta = `<div class="insp-meta muted small">${esc(t('Erstellt {created} · Geändert {changed}', { created: fmtTs(p.created_at), changed: fmtTs(p.updated_at) }))}${p.gedcom_id ? ` · GEDCOM ${esc(p.gedcom_id)}` : ''}</div>`;
 
-  return head + nameSec + evSec + relSec + namesSec + notesSec + mediaSec + srcSec + todoSec + meta;
+  return head + hiddenNote(p) + nameSec + evSec + relSec + namesSec + notesSec + mediaSec + srcSec + todoSec + meta;
 }
 
 /** Navigations-Links im Kopf (für Bearbeitungs- und Leseansicht gleich). */
@@ -1167,7 +1167,7 @@ function readOnlyHTML(p) {
   { count: todos.filter(x => x.status !== 'done').length || null });
 
   const meta = `<div class="insp-meta muted small">${esc(t('Geändert {changed}', { changed: fmtTs(p.updated_at) }))}</div>`;
-  return head + personHints(p) + nameSec + evSec + relSec + namesSec + notesSec + mediaSec + srcSec + todoSec + meta;
+  return head + hiddenNote(p) + personHints(p) + nameSec + evSec + relSec + namesSec + notesSec + mediaSec + srcSec + todoSec + meta;
 }
 
 function fmtTs(ts) {
@@ -1500,13 +1500,13 @@ export function mergeOps(keep, dupId) {
   return ops;
 }
 
-/** Admin: Zugänge und Profile, die auf Person pid verweisen („Das bin ich“, Startperson, Bezugsperson einer Profilregel). */
+/** Admin: Zugänge und Profile, die auf Person pid verweisen („Das bin ich“, Startperson, Bezugs- oder Hinweis-Person eines Profils). */
 async function accountLinks(pid) {
   if (!St.can('admin')) return [];
   let users = [], profiles = [];
   try { [users, profiles] = await Promise.all([St.api('GET', '/api/users'), St.api('GET', '/api/profiles')]); } catch { return []; }
   const names = (Array.isArray(users) ? users : []).filter(u => u.person_id === pid || u.start_person_id === pid).map(u => u.name || u.email);
-  for (const pr of Array.isArray(profiles) ? profiles : []) if ((pr.rules || []).some(r => r.root_person_id === pid)) names.push(t('Profil „{name}“', { name: pr.name }));
+  for (const pr of Array.isArray(profiles) ? profiles : []) if (pr.hint_person_id === pid || (pr.rules || []).some(r => r.root_person_id === pid)) names.push(t('Profil „{name}“', { name: pr.name }));
   return names;
 }
 

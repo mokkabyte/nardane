@@ -2,7 +2,7 @@
 import * as St from './store.js';
 import { S } from './store.js';
 import { GENDERS, NAME_TYPES, typeLabel } from './types.js';
-import { t, tn, getLang, locale } from './i18n.js';
+import { t, tn, getLang, locale, fmtNum } from './i18n.js';
 import { fmtDate, fmtDateLong, normalizeDate, parseDate, dateIssue } from './dates.js';
 import { trCase } from './tr-grammar.js';
 import { QUELLTEXT } from './marke.js';
@@ -143,6 +143,16 @@ if (typeof document !== 'undefined') {
   }, true);
 }
 
+/** „(+ 385 weitere Personen)“ – n = Anzahl, sonst ''. Ein Schloss statt eines Rahmens: Man kann hier nichts aufklappen. */
+export const hiddenText = n => (n ? t('(+ {n} weitere Personen)', { n: fmtNum(n) }) : '');
+/** Hinweis an der Personenkarte, hinter der es für dieses Konto nicht weitergeht. */
+export const hiddenMore = p => { const s = hiddenText(St.hiddenBehind(p.id)); return s && `<div class="pcard-more">${icon('lock', 12)}<span>${esc(s)}</span></div>`; };
+/** Dasselbe mit Erklärung (Karte von unten, Bearbeitungsleiste). */
+export const hiddenNote = p => {
+  const s = hiddenText(St.hiddenBehind(p.id));
+  return s && `<p class="hidden-note">${icon('lock', 14)}<span><b>${esc(s)}</b> ${esc(t('Hier geht die Familie weiter. Dieser Teil ist für dich nicht freigegeben, du siehst nur die Anzahl. Möchtest du mehr sehen, frag den Administrator.'))}</span></p>`;
+};
+
 /** Zugänglicher Name einer Personenkarte als ganzer Satz („Vater: Ali Muster, geboren 12.03.1950“). */
 export function personCardLabel(p, role = '') {
   if (!p) return '';
@@ -156,6 +166,8 @@ export function personCardLabel(p, role = '') {
   else if (geburt) s = t('{name}, geboren {geburt}', { name, geburt });
   else if (tod) s = t('{name}, gestorben {tod}', { name, tod });
   else if (d) s = t('{name}, verstorben', { name });
+  const more = hiddenText(St.hiddenBehind(p.id));
+  if (more) s += ` ${more}`;
   return role ? t('{rolle}: {person}', { rolle: role, person: s }) : s;
 }
 
@@ -188,7 +200,7 @@ export function personCard(p, { size = 'm', role = '', selected = false, attrs =
     <div class="pcard-text">
       ${role ? `<div class="pcard-role">${esc(role)}</div>` : ''}
       <div class="pcard-name">${named ? `<span class="pn-first">${esc(first)}</span> <b>${esc(p.last_name || '')}</b>` : `<span class="pn-first">${esc(t('Unbenannt'))}</span>`}</div>
-      <div class="pcard-dates">${dates}</div>
+      <div class="pcard-dates">${dates}</div>${hiddenMore(p)}
     </div>
   </div>`;
 }

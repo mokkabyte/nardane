@@ -299,3 +299,20 @@ test('Übersetzungsprüfung bezieht jede eingetragene Sprache ein', () => {
   assert.equal(lauf().status, 1);
   assert.match(lauf().stdout, /^ {2}fr .*Foto öffnen/m);
 });
+
+test('Neue Version nur mit Neuem für Administratoren: alle anderen bekommen weder Meldung noch Punkt noch Titel', ohne, async () => {
+  const e = (version, title, admin) => ({ version, date: '2026-01-01', title: { de: title, en: title, tr: title }, items: [{ de: 'x', en: 'x', tr: 'x', admin }] });
+  const liste = `export const APP_VERSION = '9.9.9'; export const CHANGELOG = ${JSON.stringify([e('9.9.9', 'Geheimer Titel', true), e('9.9.8', 'Davor', false)])};`;
+  for (const [wer, sieht] of [['admin', true], ['viewer', false]]) {
+    const page = await openPage(browser, u.url, { email: KONTEN[wer], password: KONTEN.password, lang: 'de' });
+    await page.route('**/js/changelog.js', r => r.fulfill({ contentType: 'text/javascript', body: liste }));
+    await page.addInitScript(() => { if (!sessionStorage.da) { sessionStorage.da = '1'; localStorage.setItem('ft.newsSeen', '9.9.8'); } });
+    await page.goto(`${u.url}/#/home`);
+    await page.reload();
+    await page.waitForSelector('#app:not(.loading) #view > *');
+    await page.waitForTimeout(1500);
+    assert.equal((await page.textContent('body')).includes('Geheimer Titel'), sieht, wer);
+    assert.equal(await page.locator('.sb-news.unseen').count(), sieht ? 1 : 0, wer);
+    await page.context().close();
+  }
+});
