@@ -3,8 +3,11 @@
 <p align="center"><em>Birden bin olur.</em></p>
 <p align="center"><a href="README.md">English</a> · <a href="README.de.md">Deutsch</a> · Türkçe</p>
 
-Nardane, kendi sunucunuzda çalışan, ücretsiz ve açık kaynak kodlu bir soy ağacı programıdır. Bir kişi kurar, akrabalar davet alır ve aile
-ağacını telefonda da bilgisayarda da tarayıcıdan görür. Herkes yalnızca kendisine açılan bölümü görür ve bildiklerini ekleyebilir.
+Nardane, bütün ailenin birlikte kullanabileceği, ücretsiz ve açık kaynaklı bir soy ağacı programıdır. Herkes telefondan veya bilgisayardan aynı
+aile ağacı üzerinde çalışır ve yalnızca kendisiyle paylaşılan bölümü görür. Örneğin eşinizin dayısı onun ailesini, sizi ve çocuklarınızı görür;
+sizin anne babanızı ve kardeşlerinizi görmez. Düzenleme yetkisi olmayanlar düzeltmeleri ve fotoğrafları öneri olarak gönderir.
+
+Nardane kendi sunucunuzda çalışır ve Türkçe, Almanca ve İngilizce dillerinde eksiksiz olarak kullanılabilir.
 
 *Nardane*, nar tanesi demektir: Birden bin olur, tıpkı bir aile gibi.
 

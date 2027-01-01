@@ -3,9 +3,11 @@
 <p align="center"><em>One becomes a thousand.</em></p>
 <p align="center">English · <a href="README.de.md">Deutsch</a> · <a href="README.tr.md">Türkçe</a></p>
 
-Nardane is a free, open-source family tree and genealogy web app that you run on your own server. One person sets it up, relatives get
-an invitation and see the tree in the browser, on the phone as well as on the computer. Everyone sees only what they are meant to see, and
-can add what they know.
+Nardane is a free, open-source family tree and genealogy program for the whole family to use together. Everybody works on one shared tree, on
+phones and computers, and each person sees only the part shared with them. Your wife's uncle, for example, sees her side of the family, you and
+your children, but not your parents or siblings. Anyone without editing rights can suggest corrections and send in photos.
+
+Nardane runs on your own server and is fully available in English, German and Turkish.
 
 *Nardane* is an old Turkish word for a pomegranate seed: one becomes a thousand, just like a family.
 

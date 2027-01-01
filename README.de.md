@@ -3,9 +3,12 @@
 <p align="center"><em>Aus einem werden tausend.</em></p>
 <p align="center"><a href="README.md">English</a> · Deutsch · <a href="README.tr.md">Türkçe</a></p>
 
-Nardane ist ein kostenloses, quelloffenes Programm für Stammbaum und Ahnenforschung, das auf deinem eigenen Server läuft. Eine Person
-richtet es ein, die Verwandten bekommen eine Einladung und sehen den Stammbaum im Browser, am Handy genauso wie am Computer. Jeder sieht
-nur, was für ihn bestimmt ist, und kann ergänzen, was er weiß.
+Nardane ist ein kostenloses, quelloffenes Programm für Stammbaum und Ahnenforschung, bei dem die ganze Familie mitmacht. Alle arbeiten an
+einem gemeinsamen Stammbaum, am Handy und am Computer, und jeder sieht nur den Teil, der für ihn freigegeben ist. Der Onkel deiner Frau sieht
+zum Beispiel ihre Seite der Familie, dich und eure Kinder, aber nicht deine Eltern und Geschwister. Wer nicht selbst bearbeiten darf, schickt
+Korrekturen und Fotos als Vorschlag.
+
+Nardane läuft auf deinem eigenen Server und ist vollständig auf Deutsch, Englisch und Türkisch verfügbar.
 
 *Nardane* ist ein altes türkisches Wort für den Kern des Granatapfels: Aus einem werden tausend, wie in einer Familie.
 
