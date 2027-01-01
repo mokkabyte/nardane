@@ -1158,6 +1158,14 @@ export function fmtDateTime(v, { seconds = false } = {}) {
   if (Number.isNaN(d.getTime())) return String(v);
   return d.toLocaleString(locale(), { ...DAY, hour: '2-digit', minute: '2-digit', hourCycle: 'h23', ...(seconds ? { second: '2-digit' } : {}) });
 }
+/** Hinweis für Administratoren, solange der E-Mail-Versand gestört ist (trouble aus GET /api/mail, sonst leer). home: mit Weg zur Testmail. */
+export const mailNotice = (m, { home = false } = {}) => (m ? `<section class="mail-trouble" role="status">
+    <h3>${icon('mail', 15)} ${esc(t('Die App kann gerade keine E-Mails verschicken'))}</h3>
+    <p>${esc(t('Seit {datum} kommen Einladungen, Links für ein neues Passwort und der Familienbrief nicht an.', { datum: fmtDateTime(m.since) }))} ${esc(m.text)}</p>
+    <p><b>${esc(t('Was tun?'))}</b> ${esc(m.advice)}</p>
+    <p class="muted small">${esc(t('Einladungen kannst du solange als Link weitergeben. Dieser Hinweis verschwindet von selbst, sobald es wieder geht.'))}</p>
+    ${home ? `<a class="btn small" href="#/settings?mail">${esc(t('Mit einer Testmail prüfen'))}</a>` : ''}
+  </section>` : '');
 /** „gerade eben“, „vor 5 Min.“, „gestern“, „vor 3 Tagen“, sonst Datum. */
 export function relTime(v) {
   if (!v) return '';

@@ -4,9 +4,33 @@
 //   { version: '1.2.3', date: '2026-01-31', title: { de, en, tr }, items: [{ de, en, tr, admin? }] }
 // test/i18n.test.mjs prüft Vollständigkeit und Version.
 
-export const APP_VERSION = '1.0.0';
+export const APP_VERSION = '1.0.1';
 
 export const CHANGELOG = [
+  {
+    version: '1.0.1',
+    date: '2027-01-01',
+    title: { de: 'Kleine Verbesserungen', en: 'Small improvements', tr: 'Küçük iyileştirmeler' },
+    items: [
+      {
+        de: 'Neu erstellte Offline-Dateien starten in der Sprache, auf die der Browser eingestellt ist: Deutsch, Englisch oder Türkisch.',
+        en: 'Newly created offline files open in the language your browser is set to: German, English or Turkish.',
+        tr: 'Yeni oluşturulan çevrimdışı dosyalar, tarayıcınızın ayarlı olduğu dilde açılır: Almanca, İngilizce veya Türkçe.',
+      },
+      {
+        de: 'Kann die App keine E-Mails mehr verschicken, siehst du das jetzt auf der Startseite, mit einem Rat, was zu tun ist. In den Einstellungen gibt es dazu den Knopf „Testmail an mich“.',
+        en: 'If the app can no longer send emails, you now see it on the home page, with advice on what to do. The settings have a new button for this, ‘Test email to me’.',
+        tr: 'Uygulama e-posta gönderemezse bunu artık ana sayfada görürsünüz; ne yapmanız gerektiği de orada yazar. Ayarlarda bunun için “Bana deneme e-postası” düğmesi var.',
+        admin: true,
+      },
+      {
+        de: 'Sicherung wiederherstellen: Zwei Versuche direkt hintereinander kommen sich nicht mehr in die Quere.',
+        en: 'Restoring a backup: two attempts right after each other no longer get in each other’s way.',
+        tr: 'Yedeği geri yükleme: Arka arkaya yapılan iki deneme artık birbirine karışmaz.',
+        admin: true,
+      },
+    ],
+  },
   {
     version: '1.0.0',
     date: '2026-12-31',

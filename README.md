@@ -152,6 +152,9 @@ Without email everything else works; the app shows administrators the links to p
 
 Port 465 uses TLS from the start, 587 uses STARTTLS. The app never sends a password over an unencrypted connection.
 
+If sending stops working, for example because the mailbox password has changed, administrators see a note on the home page. To check, use *Import & settings →
+Notifications → Test email to me*.
+
 **Forgotten the only administrator password, and no email?** Anyone who can run commands on the server can create a link:
 
 ```sh
@@ -238,6 +241,8 @@ Until then, people show their initials and other pictures a grey symbol. *Consis
 ## Settings
 
 All settings are optional environment variables: `-e NAME=value` with `docker run`, or in the file `.env` with Compose.
+Changed values only take effect in a new container, `docker restart` is not enough: with Compose `docker compose up -d`, otherwise
+`docker stop nardane && docker rm nardane`, then `docker run` with the new values.
 
 | Variable | Default | Meaning |
 |---|---|---|

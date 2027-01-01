@@ -153,6 +153,9 @@ E-posta olmadan geri kalan her şey yine çalışır; uygulama bağlantıları i
 
 465 numaralı port baştan şifrelidir (TLS), 587 STARTTLS kullanır. Uygulama şifrelenmemiş bir bağlantı üzerinden asla şifre göndermez.
 
+Gönderim artık çalışmıyorsa, örneğin posta kutusunun şifresi değiştiyse, yöneticiler ana sayfada bir not görür. Kontrol etmek için: *İçe aktarma ve
+ayarlar → Bildirimler → Bana deneme e-postası*.
+
 **Tek yöneticinin şifresi unutuldu ve e-posta da kurulu değil mi?** Sunucuda komut çalıştırabilen biri şöyle bir bağlantı oluşturabilir:
 
 ```sh
@@ -239,6 +242,8 @@ gösterir.
 ## Ayarlar
 
 Bütün ayarlar isteğe bağlı ortam değişkenleridir: `docker run` ile `-e AD=değer`, Compose ile `.env` dosyasında.
+Değiştirilen değerler ancak yeni bir konteynerde geçerli olur, `docker restart` yetmez: Compose ile `docker compose up -d`, Compose
+kullanmıyorsanız `docker stop nardane && docker rm nardane` ve ardından yeni değerlerle `docker run`.
 
 | Değişken | Varsayılan | Anlamı |
 |---|---|---|

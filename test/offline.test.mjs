@@ -91,9 +91,9 @@ async function entpacken(pfad, pw = PW) {
   return entschluesseln(pw, kopfVon(html), new Uint8Array(daten));
 }
 /** Datei wie per Doppelklick öffnen. page.netz: alle Anfragen außer der Datei selbst, page.verstoss: Verstöße gegen die CSP. */
-async function oeffnen(pfad, { b = browser, device = 'desktop', theme = 'light', pw = PW, vorher } = {}) {
+async function oeffnen(pfad, { b = browser, device = 'desktop', theme = 'light', pw = PW, locale = 'fr-FR', vorher } = {}) {
   const { isMobile, ...geraet } = GERAETE[device]; // Firefox kennt isMobile nicht
-  const ctx = await b.newContext({ ...geraet, ...(isMobile && b === browser ? { isMobile } : {}), colorScheme: theme, locale: 'fr-FR', acceptDownloads: true });
+  const ctx = await b.newContext({ ...geraet, ...(isMobile && b === browser ? { isMobile } : {}), colorScheme: theme, locale, acceptDownloads: true });
   await ctx.addInitScript(() => { window.__verstoss = []; document.addEventListener('securitypolicyviolation', e => window.__verstoss.push(`${e.violatedDirective} ${String(e.blockedURI).slice(0, 80)}`)); });
   if (vorher) await ctx.addInitScript(vorher);
   const page = await ctx.newPage(), url = pathToFileURL(pfad).href;
@@ -190,8 +190,7 @@ test('Stammbaumdaten ohne private Personen: für Administratoren auf Wunsch, fü
 // ---------- Datei erstellen ----------
 
 test('Fertige Datei: Name, Anleitung, Inhalt; im Klartext nichts Persönliches', { skip }, async () => {
-  const d = new Date();
-  assert.equal(datei.name, `Stammbaum-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.html`);
+  assert.equal(datei.name, `Stammbaum-${new Date().toLocaleDateString('sv', { timeZone: 'Europe/Berlin' })}.html`); // Zeitzone des Browsers, siehe openPage()
   assert.match(datei.text, /Doppelklicke auf die Datei/);
   assert.match(datei.text, /1 Foto ließ sich nicht lesen/);
 
@@ -386,7 +385,7 @@ test('Falsches Passwort, leeres Feld: verständliche Meldung, zweiter Versuch kl
 test('Sprache wechseln: auf der Passwortseite und danach ohne neue Eingabe des Passworts', { skip }, async () => {
   const f = await erstellen(mitglied.email, { fotos: false });
   const page = await oeffnen(f.pfad, { pw: null });
-  assert.match(await page.textContent('#f-offline h2'), /Stammbaum öffnen/, 'Sprache des Erstellers, nicht des Browsers');
+  assert.match(await page.textContent('#f-offline h2'), /Stammbaum öffnen/, 'französischer Browser: Sprache des Erstellers');
   await page.click('.lang-links [data-lang=tr]');
   await page.waitForSelector('#f-offline >> text=Soy ağacını aç');
   await page.fill('#f-offline [name=password]', PW);
@@ -414,6 +413,19 @@ test('Sprache wechseln: auf der Passwortseite und danach ohne neue Eingabe des P
   await page.click('.pop-menu >> text=Close family tree');
   await page.waitForSelector('#f-offline');
   await sauber(page);
+});
+
+test('Die Datei startet in der Sprache des Browsers', { skip }, async () => {
+  for (const [locale, titel] of [['tr-TR', 'Soy ağacını aç'], ['en-US', 'Open family tree'], ['de-AT', 'Stammbaum öffnen']]) {
+    const page = await oeffnen(datei.pfad, { pw: null, locale });
+    assert.equal((await page.textContent('#f-offline h2')).trim(), titel);
+    assert.equal(await page.evaluate(() => document.documentElement.lang), locale.slice(0, 2));
+    await page.fill('#f-offline [name=password]', PW);
+    await page.click('#f-offline [type=submit]');
+    await page.waitForSelector('.home-hero');
+    assert.equal(await page.evaluate(() => document.documentElement.lang), locale.slice(0, 2), 'auch nach dem Öffnen');
+    await sauber(page);
+  }
 });
 
 test('Nichts bleibt auf dem Gerät, nichts geht nach außen – auch nicht auf Umwegen', { skip }, async () => {

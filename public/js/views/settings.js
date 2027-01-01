@@ -2,7 +2,7 @@
 // Mitglieder sehen eine schlanke Variante: Profil, „Deine Rechte“, Benachrichtigungen, Darstellung und ggf. Export.
 import * as St from '../store.js';
 import { S } from '../store.js';
-import { $, $$, esc, icon, toast, errorToast, confirmDialog, modal, pickPerson, personCard, debounce, fmtDateTime, relTime } from '../ui.js';
+import { $, $$, esc, icon, toast, errorToast, confirmDialog, modal, pickPerson, personCard, debounce, fmtDateTime, relTime, mailNotice } from '../ui.js';
 import { saveError, syncFields } from '../inspector.js';
 import { roleLabel, initialsOf, logout, logoutOthersDialog, passwordDialog, profileDialog, canWrite } from '../auth.js';
 import { calendarDialog } from '../calendar-ui.js';
@@ -98,10 +98,10 @@ async function loadNotify(el) {
   const box = $('#st-notify', el);
   if (!box) return;
   const admin = St.can('admin');
-  let prefs, cfg = null;
+  let prefs, cfg = null, trouble = null;
   try {
     prefs = await St.api('GET', '/api/notify/prefs');
-    if (admin) cfg = await St.api('GET', '/api/notify/config');
+    if (admin) [cfg, { trouble }] = await Promise.all([St.api('GET', '/api/notify/config'), St.api('GET', '/api/mail')]);
   } catch (e) {
     if (box.isConnected) box.innerHTML = `<p class="muted small">${esc(e.status === 404 ? t('Benachrichtigungen per E-Mail gibt es auf diesem Server noch nicht.') : e.message)}</p>`;
     return;
@@ -120,12 +120,15 @@ async function loadNotify(el) {
       : t('Der Familienbrief ist noch nicht gestartet – deine Wahl gilt, sobald der Administrator ihn einschaltet.'))}</p>`}
     ${admin ? `<div class="st-admin-notify">
       <h4>${esc(t('Für Administratoren'))}</h4>
+      <div id="st-mail">${mailNotice(trouble)}</div>
       ${cfg.mail ? '' : `<p class="st-note bad small">${esc(t('Für den E-Mail-Versand ist auf dem Server nichts eingerichtet.'))}</p>`}
       ${cfg.app_url ? '' : `<p class="st-note bad small">${esc(t('Ohne feste Adresse der App (APP_URL) gehen keine Familienbriefe und Zusammenfassungen hinaus.'))}</p>`}
       ${checkRow('st-digest-on', cfg.digest_enabled, t('Familienbrief an alle versenden'), t('Am 1. jedes Monats ab 9 Uhr an alle aktiven Konten, die ihn nicht abbestellt haben – nur, wenn es etwas zu berichten gibt.'))}
       ${checkRow('st-admin-daily', !!prefs.admin_daily, t('Tageszusammenfassung an mich'), t('Täglich ab 19 Uhr, wenn andere etwas geändert haben – mit Link zu den Änderungen.'))}
       ${checkRow('st-suggest-mail', cfg.suggest_mail, t('E-Mail bei neuen Vorschlägen – für alle Administratoren'), t('Höchstens eine Mail pro Stunde an jeden Administrator. Gilt für alle: ausgeschaltet bekommt kein Administrator mehr eine Mail.'))}
-      <div class="btn-row"><button class="btn small" type="button" id="st-preview" ${cfg.mail ? '' : 'disabled'}>${icon('mail', 13)} ${esc(t('Vorschau an mich senden'))}</button></div>
+      <div class="btn-row"><button class="btn small" type="button" id="st-preview" ${cfg.mail ? '' : 'disabled'}>${icon('mail', 13)} ${esc(t('Vorschau an mich senden'))}</button>
+        <button class="btn small" type="button" id="st-testmail" ${cfg.mail ? '' : 'disabled'}>${icon('mail', 13)} ${esc(t('Testmail an mich'))}</button></div>
+      <p class="st-note small" id="st-testmail-out" role="status" hidden></p>
     </div>` : ''}`;
 
   $('#st-digest', box).addEventListener('click', async e => {
@@ -155,6 +158,18 @@ async function loadNotify(el) {
       const r = await St.api('POST', '/api/notify/preview');
       toast(r?.sent ? t('Vorschau an {email} gesendet', { email: r.to || S.me?.user?.email || '' }) : t('Im Moment gäbe es nichts zu berichten – es würde kein Brief verschickt.'), r?.sent ? 'ok' : 'info', 6000);
     } catch (err) { errorToast(err); } finally { if (b.isConnected) b.disabled = false; }
+  };
+  $('#st-testmail', box).onclick = async e => {
+    const b = e.currentTarget, out = $('#st-testmail-out', box);
+    const say = (text, bad = false) => { out.hidden = false; out.classList.toggle('bad', bad); out.textContent = text; };
+    b.disabled = true;
+    say(t('Wird gesendet …'));
+    try {
+      const r = await St.api('POST', '/api/mail/test');
+      say(r.sent ? t('Testmail an {email} verschickt. Ist sie in ein paar Minuten nicht da, sieh auch im Spam-Ordner nach.', { email: r.to })
+        : `${t('Die Testmail ging nicht hinaus.')} ${r.text} ${r.advice}`, !r.sent);
+      $('#st-mail', box).innerHTML = mailNotice(r.trouble);
+    } catch (err) { say(err.message, true); } finally { b.disabled = false; }
   };
 }
 
@@ -474,7 +489,8 @@ export default {
       $('#st-name-hint', el).hidden = !looksLikeFile(e.target.value);
       saveName(e.target.value);
     });
-    loadNotify(el);
+    // Vom Hinweis auf der Startseite aus: gleich zur Testmail
+    loadNotify(el).then(() => { if (location.hash === '#/settings?mail') $('#st-testmail', el)?.scrollIntoView({ block: 'center' }); });
     $('#st-start', el).onclick = async () => {
       const c = await pickPerson({ title: t('Hauptperson wählen'), allowNew: false });
       if (c) { await St.saveSettings({ start_person: c.id }); toast(t('Hauptperson geändert'), 'ok'); }

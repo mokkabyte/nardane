@@ -155,6 +155,9 @@ Monat einen Familienbrief. Ohne E-Mail geht alles andere auch; Administratoren b
 
 Port 465 ist von Anfang an verschlüsselt (TLS), 587 nutzt STARTTLS. Über eine unverschlüsselte Verbindung schickt die App nie ein Passwort.
 
+Geht der Versand nicht mehr, zum Beispiel nach einem neuen Passwort für das Postfach, sehen Administratoren einen Hinweis auf der Startseite. Prüfen lässt
+es sich unter *Import & Einstellungen → Benachrichtigungen → Testmail an mich*.
+
 **Das einzige Administrator-Passwort vergessen, und keine E-Mail eingerichtet?** Wer auf dem Server Befehle ausführen darf, bekommt so einen Link:
 
 ```sh
@@ -243,6 +246,8 @@ Bis dahin zeigen Personen ihre Initialen und andere Bilder ein graues Zeichen. W
 ## Einstellungen
 
 Alle Einstellungen sind freiwillige Umgebungsvariablen: `-e NAME=Wert` bei `docker run` oder in der Datei `.env` bei Compose.
+Geänderte Werte gelten erst in einem neuen Container, `docker restart` genügt nicht: mit Compose `docker compose up -d`, sonst
+`docker stop nardane && docker rm nardane` und danach `docker run` mit den neuen Werten.
 
 | Variable | Voreinstellung | Bedeutung |
 |---|---|---|

@@ -31,6 +31,7 @@ Browser ── https ── reverse proxy ── http ── server.mjs (port 51
 | `public/js/treelayout.js` | Layout of the tree, also for charts |
 | `public/js/living.js` | Who counts as living: one rule for server and reports, "yes" if in doubt |
 | `tools/i18n-check.mjs` | Finds missing translations and forgotten German texts |
+| `tools/demo-file.mjs` | Makes the demo file attached to each release: the invented family as one offline file |
 
 The names of functions, files and comments are partly German. The most important ones: *Marke* = brand, *Vorgang* = operation, *Sicherung* = backup,
 *Vorschlag* = suggestion, *Kopf* = head, *Daten* = data.
@@ -47,6 +48,11 @@ knows the email address can trigger the last one, so it does not apply to device
 `ft_device`: a random value with a seal per account (HMAC keyed with the password hash, nothing is stored). It signs nobody in and has a limit of its
 own. Every other device uses the link by email in the meantime. Such links expire when one of them is used or the password changes, not when somebody
 requests another.
+
+**Does email work?** `lib/mail.mjs` remembers the result of every email sent. In addition, the server signs in to the mail server without sending anything, five
+seconds after the start and once a day (`planMailCheck()`). A rejected sign-in or wrong settings count as a failure at once, a network error only if the check a quarter
+of an hour later fails too, a rejected recipient never. After a rejected sign-in there is at most one attempt per hour (apart from the test email and a restart), because providers lock
+mailboxes otherwise. Only administrators see the note (`GET /api/mail`); `/api/health` stays the same. While nothing can be sent, the sign-in page offers no links by email.
 
 **Limits for members.** Storage for uploads, text per request, growth of the change history per day, and the number of tasks and suggestions. They are far
 above normal use and keep a single account from filling the disk. Administrators and imports are exempt.

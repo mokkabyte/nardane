@@ -102,8 +102,8 @@ function menue(el) {
 }
 
 if (F.ok) { // sonst steht schon der Hinweis auf einen neueren Browser da (Vorspann)
-  rememberLang(kopf.sprache); // nur im flüchtigen Speicher (Vorspann)
-  await setLang(kopf.sprache);
+  rememberLang(F.sprache); // nur im flüchtigen Speicher (Vorspann)
+  await setLang(F.sprache);
   const aus = St.on('lang', () => { if (S.loaded) aus(); else passwortSeite(); });
   passwortSeite();
 }

@@ -2,7 +2,7 @@
 // für Admins dazu Werkzeuge und Änderungsprotokoll. Statistik-Kacheln stehen am Ende und lassen sich einklappen.
 import * as St from '../store.js';
 import { S } from '../store.js';
-import { $, $$, esc, icon, avatar, personCard, emptyState, RINGS } from '../ui.js';
+import { $, $$, esc, icon, avatar, personCard, emptyState, RINGS, mailNotice } from '../ui.js';
 import { monthDay } from '../dates.js';
 import { upcoming, isPlaceholderDay } from '../anniversaries.js';
 import { relationship } from '../kinship.js';
@@ -308,6 +308,13 @@ async function fillHelp(box, self) {
   });
 }
 
+/** Administratoren: ganz oben, wenn keine E-Mails hinausgehen. */
+async function mailTrouble(el) {
+  const page = el.firstElementChild;
+  const { trouble } = await St.api('GET', '/api/mail');
+  if (page.isConnected) page.insertAdjacentHTML('afterbegin', mailNotice(trouble, { home: true }));
+}
+
 export default {
   title: N_('Start'),
   inspector: false,
@@ -323,6 +330,7 @@ export default {
         : `<div class="page">${emptyState(t('Willkommen bei {name}', { name }), St.can('add') ? t('Hier gibt es noch keine Personen. Lege die erste Person an.') : t('Hier gibt es noch keine Personen.'),
           St.can('add') ? `<div class="btn-row" style="justify-content:center;margin-top:14px"><button class="btn primary" data-first>${icon('plus', 14)} ${esc(t('Erste Person'))}</button></div>` : '')}</div>`;
       $('[data-first]', el)?.addEventListener('click', () => window.FT.newPersonDialog());
+      if (admin) mailTrouble(el).catch(() => {});
       return;
     }
     const start = St.startPerson();
@@ -441,6 +449,7 @@ export default {
       }
     });
 
+    if (admin) mailTrouble(el).catch(() => {});
     // Änderungsprotokoll nur für Admins (Mitglieder bekommen es vom Server ohnehin nicht) – ganz unten
     if (admin) St.api('GET', '/api/changes?limit=10').then(res => {
       const box = el.querySelector('#home-changes');

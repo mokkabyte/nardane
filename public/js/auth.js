@@ -201,7 +201,7 @@ export function showLogin({ message = '', email = '', type = 'ok', mode = 'login
       ${mail ? `<p class="muted">${esc(t('Gib deine E-Mail-Adresse ein. Du bekommst einen Link, mit dem du ein neues Passwort festlegen kannst.'))}</p>
       ${emailField()}
       <p class="auth-msg" hidden></p>
-      <button class="btn primary big" type="submit">${esc(t('Link anfordern'))}</button>` : `<p class="muted">${esc(t('Dieser Stammbaum verschickt keine E-Mails. Bitte den Administrator um einen Link für ein neues Passwort.'))}</p>`}
+      <button class="btn primary big" type="submit">${esc(t('Link anfordern'))}</button>` : `<p class="muted">${esc(t('Dieser Stammbaum verschickt gerade keine E-Mails. Bitte den Administrator um einen Link für ein neues Passwort.'))}</p>`}
       <button class="link-btn" type="button" data-to="login" id="to-login">${esc(t('Zurück zur Anmeldung'))}</button>
     </form>`);
   if (demo) $('.auth-brand', host).insertAdjacentHTML('afterend', `<div class="auth-demo">

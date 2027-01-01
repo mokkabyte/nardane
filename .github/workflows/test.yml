@@ -43,9 +43,7 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - run: npm install --no-save --no-package-lock playwright-core@1.66.1
-      - run: npx playwright-core install --with-deps --no-shell chromium
-      - run: sudo apt-get install --yes fonts-dejavu-core # two layout tests fail with narrower fonts
-      - name: Make sure the browser is found, otherwise its tests would be skipped
-        run: node -e 'import("./test/helfer/browser.mjs").then(async m => { const b = await m.launch(); if (!b) process.exit(1); await b.close(); })'
+      - run: bash .github/install-browser.sh
       - run: bash .github/run-tests.sh
+      - name: The demo file of a release can be made
+        run: node tools/demo-file.mjs .tmp/nardane-demo.html

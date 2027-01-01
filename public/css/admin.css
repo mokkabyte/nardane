@@ -469,6 +469,11 @@ table.backup-list td:last-child { text-align: right; width: 40px; }
 .st-note.bad { background: color-mix(in srgb, var(--danger) 12%, transparent); color: var(--danger); }
 .st-note.warn { color: var(--warn); }
 .st-note[hidden] { display: none; }
+.mail-trouble { margin: 0 0 14px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--danger) 45%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--danger) 9%, var(--panel)); line-height: 1.5; }
+.mail-trouble h3 { margin: 0 0 6px; color: var(--danger); }
+.mail-trouble p { margin: 0 0 6px; overflow-wrap: anywhere; }
+.mail-trouble p:last-child { margin-bottom: 0; }
+.mail-trouble .btn { margin-top: 4px; }
 .st-admin-notify { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--border); }
 .st-admin-notify h4 { margin: 0 0 8px; font-size: 12px; font-weight: 650; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); }
 .st-check { margin-top: 6px; font-weight: 550; min-height: 32px; }

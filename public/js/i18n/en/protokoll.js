@@ -102,6 +102,10 @@ export default {
   'Mailserver lehnt ab ({what}): {answer}': 'The mail server refuses ({what}): {answer}',
   'Mailserver bietet kein STARTTLS an': 'The mail server does not offer STARTTLS',
   'Mailserver bietet keine unterstützte Anmeldung (PLAIN/LOGIN)': 'The mail server offers no supported sign-in method (PLAIN/LOGIN)',
-  'Anmeldung am Mailserver fehlgeschlagen': 'Signing in to the mail server failed',
+  'Anmeldung am Mailserver fehlgeschlagen ({code})': 'Signing in to the mail server failed ({code})',
   'Anmeldung ohne Verschlüsselung wird nicht unterstützt': 'Signing in without encryption is not supported',
+  'kein neuer Versuch, der Mailserver hat die Anmeldung vor Kurzem abgelehnt': 'not tried again, the mail server rejected the sign-in a short while ago',
+  'E-Mail-Versand gestört: {error}. Administratoren sehen den Hinweis auf der Startseite.': 'Sending email does not work: {error}. Administrators see a note on the home page.',
+  'E-Mail-Versand geht wieder.': 'Sending email works again.',
+  'Testmail fehlgeschlagen:': 'Test email failed:',
 };

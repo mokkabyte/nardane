@@ -20,7 +20,7 @@ the person who created the file stays, so relationships are described from their
 |---|---|
 | CSP in the head | `default-src 'none'`, `connect-src 'none'`: the browser itself prevents any connection |
 | importmap | all modules as `data:` addresses named `ft/…`, because relative addresses do not exist there |
-| `#ft-kopf` | salt, IV, rounds, language and date. Nothing else is readable without the password |
+| `#ft-kopf` | salt, IV, rounds, language (used if the browser asks for none of the three) and date. Nothing else is readable without the password |
 | preamble | replaces `localStorage` and `sessionStorage` with something that forgets, and checks the browser |
 | `offline/start.js` | password page; decrypts in memory and starts `app.js` |
 | `.ft-daten` | the encrypted data and photos, at the end, so that even a truncated copy can say that something is missing |

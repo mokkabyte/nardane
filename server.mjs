@@ -956,12 +956,13 @@ async function authApi(req, res, method, b, c) {
 /**
  * Einrichtung des ersten Admins: nur ohne Benutzer und immer mit dem Einrichtungscode. Eine Ausnahme für Anfragen vom eigenen
  * Rechner wäre gefährlich: Ein Reverse Proxy, der den Host-Namen nicht weitergibt, sähe für jeden Besucher genauso aus.
- * GET → { needed, mail, demo?: { password, accounts } }; mail = Passwort- und Anmeldelinks per E-Mail sind möglich
+ * GET → { needed, mail, demo?: { password, accounts } }; mail = Passwort- und Anmeldelinks per E-Mail sind möglich (bei
+ * gestörtem Versand nicht: Dann rät die Anmeldeseite, den Administrator um einen Link zu bitten)
  */
 async function setupApi(req, res, method) {
   const needed = () => db.countUsers() === 0;
   if (method === 'GET') {
-    return send(res, 200, { needed: needed(), mail: mailOk() && !!trustedBaseUrl(req),
+    return send(res, 200, { needed: needed(), mail: mailOk() && !mail.mailDown() && !!trustedBaseUrl(req),
       ...(isDemo() ? { demo: { password: DEMO.password, accounts: ['admin', 'viewer'].map(r => ({ role: r, email: DEMO[r] })).filter(a => db.userByEmail(a.email)) } } : {}) });
   }
   if (method !== 'POST') return send(res, 404, { error: 'Unbekannter Endpunkt' });
@@ -1716,6 +1717,72 @@ async function backupsApi(req, res, me, method, name) {
   return send(res, 404, { error: 'Unbekannter Endpunkt' });
 }
 
+// ---------- E-Mail-Versand: geht er? ----------
+// Merkt sich lib/mail.mjs bei jeder Sendung; dazu 5 s nach dem Start und einmal am Tag eine Probe ohne Mail. Der Stand liegt mit im
+// Sicherungsstatus, damit „seit“ einen Neustart übersteht. Angezeigt wird eine Störung nur Administratoren (GET /api/mail).
+
+/** Umgebungsvariablen stehen im Container fest, seit er angelegt wurde. */
+const MAIL_DOCKER = N_('Läuft sie in Docker, genügt ein Neustart nicht: Erstelle den Container neu, siehe README.');
+const MAIL_TROUBLE = { // Ursache → was nicht geht, was zu tun ist (auch als Antwort auf die Testmail)
+  login: [N_('Der Mailserver hat die Anmeldung abgelehnt.'), N_('Meistens stimmt das Passwort des Postfachs nicht mehr. Trage auf dem Server das richtige ein (SMTP_USER, SMTP_PASS) und starte die App neu.'), MAIL_DOCKER],
+  config: [N_('Die Einstellungen für den Mailserver passen nicht.'), N_('Prüfe auf dem Server SMTP_HOST, SMTP_PORT, SMTP_SECURE und MAIL_FROM und starte die App neu.'), MAIL_DOCKER],
+  net: [N_('Der Mailserver ist nicht erreichbar.'), N_('Oft geht es nach einer Weile von selbst wieder. Wenn nicht: Prüfe die Internetverbindung des Servers und dort SMTP_HOST, SMTP_PORT und SMTP_SECURE.')],
+  refused: [N_('Der Mailserver nimmt die E-Mails nicht an.'), N_('Meistens passt der Absender nicht zum Postfach, oder die Anmeldung fehlt. Prüfe auf dem Server MAIL_FROM, SMTP_USER und SMTP_PASS und starte die App neu.'), MAIL_DOCKER],
+  recipient: [N_('Der Mailserver nimmt deine E-Mail-Adresse nicht an.'), N_('Prüfe sie unter „Benutzer & Profile“.')],
+};
+const mailWords = (lang, kind) => { const [text, ...advice] = (MAIL_TROUBLE[kind] || MAIL_TROUBLE.net).map(x => tr(lang, x)); return { text, advice: advice.join(' ') }; };
+const mailStatus = lang => { const s = mail.mailTrouble(); return { trouble: s && { kind: s.kind, since: s.since, ...mailWords(lang, s.kind) } }; };
+
+let mailTimer = null, mailSaid = null; // mailSaid: Ursache, die schon im Protokoll steht
+function planMailCheck(ms) {
+  clearTimeout(mailTimer);
+  mailTimer = setTimeout(async () => { if (!shuttingDown) { await mail.mailCheck(); nextMailCheck(); } }, ms).unref();
+}
+/**
+ * Eine Netzstörung öfter prüfen: Dabei meldet sich niemand an. Falsche Zugangsdaten nach einer Stunde noch einmal, falls der Anbieter
+ * nur gerade eine Störung hatte, danach nicht öfter als sonst auch.
+ */
+const nextMailCheck = () => planMailCheck(['net', 'config'].includes(bk.mail?.kind) ? (bk.mail.alarm ? 60 : 15) * 60e3
+  : bk.mail?.kind === 'login' && Date.now() - Date.parse(bk.mail.since) < 30 * 60e3 ? 60 * 60e3 : 24 * 3600e3);
+function onMailTrouble(now, e) {
+  const before = bk.mail;
+  saveStatus({ mail: now });
+  if (now?.alarm && now.kind !== mailSaid) console.error(lt('E-Mail-Versand gestört: {error}. Administratoren sehen den Hinweis auf der Startseite.', { error: e.message }));
+  if (!now && before?.alarm) console.log(lt('E-Mail-Versand geht wieder.'));
+  mailSaid = now?.alarm ? now.kind : null;
+  nextMailCheck();
+}
+if (mail.watchMail(bk.mail, onMailTrouble)) {
+  // Startet die App nach einer Ablehnung immer wieder neu, bleiben zehn Minuten zwischen zwei Anmeldungen
+  const again = bk.mail?.kind === 'login' ? Date.parse(bk.mail.at) + 10 * 60e3 - Date.now() : 0;
+  planMailCheck(Math.min(Math.max(again || 0, 5e3), 10 * 60e3));
+}
+
+const testMails = new auth.Throttle({ free: 1, base: 60e3, max: 60 * 60e3, window: 60 * 60e3 }); // alle Administratoren zusammen
+/** GET /api/mail → { trouble: { kind, since, text, advice } | null }; POST /api/mail/test → { sent, to } bzw. { sent: false, text, advice } und trouble */
+async function mailApi(req, res, me, method, sub) {
+  adminOnly(me);
+  const lang = res.ftLang;
+  if (method === 'GET' && !sub) return send(res, 200, mailStatus(lang));
+  if (method === 'POST' && sub === 'test') {
+    if (!mailOk()) throw httpError(409, 'Für den E-Mail-Versand ist auf dem Server nichts eingerichtet.');
+    auth.throttled([[testMails, 'test']]);
+    testMails.fail('test'); // jede zählt, auch eine gelungene
+    const to = me.user.email, tree = treeName();
+    try {
+      await mail.sendMail({
+        to: { name: me.user.name || '', address: to }, subject: tr(lang, 'Testmail – {tree}', { tree }), headers: { 'Auto-Submitted': 'auto-generated' },
+        text: tr(lang, 'Diese E-Mail hast du dir selbst aus dem Stammbaum „{tree}“ geschickt. Der Versand funktioniert.', { tree }),
+      }, { force: true });
+      return send(res, 200, { sent: true, to, ...mailStatus(lang) });
+    } catch (e) {
+      console.error(lt('Testmail fehlgeschlagen:'), e.message);
+      return send(res, 200, { sent: false, ...mailWords(lang, e.kind), ...mailStatus(lang) });
+    }
+  }
+  return send(res, 404, { error: 'Unbekannter Endpunkt' });
+}
+
 // ---------- API ----------
 
 /**
@@ -2002,6 +2069,7 @@ async function api(req, res, url) {
     return send(res, 200, previewGrant(grant, allData(), { unnamed: tr(res.ftLang, 'Unbenannt') }));
   }
   if (a === 'backups') return backupsApi(req, res, me, method, b);
+  if (a === 'mail' && !c) return mailApi(req, res, me, method, b);
 
   if (Object.hasOwn(ENTITIES, a)) {
     if (method === 'POST' && !b) {

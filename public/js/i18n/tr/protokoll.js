@@ -102,6 +102,10 @@ export default {
   'Mailserver lehnt ab ({what}): {answer}': 'Posta sunucusu reddediyor ({what}): {answer}',
   'Mailserver bietet kein STARTTLS an': 'Posta sunucusu STARTTLS sunmuyor',
   'Mailserver bietet keine unterstützte Anmeldung (PLAIN/LOGIN)': 'Posta sunucusu desteklenen bir oturum açma yöntemi sunmuyor (PLAIN/LOGIN)',
-  'Anmeldung am Mailserver fehlgeschlagen': 'Posta sunucusunda oturum açılamadı',
+  'Anmeldung am Mailserver fehlgeschlagen ({code})': 'Posta sunucusunda oturum açılamadı ({code})',
   'Anmeldung ohne Verschlüsselung wird nicht unterstützt': 'Şifrelemesiz oturum açma desteklenmiyor',
+  'kein neuer Versuch, der Mailserver hat die Anmeldung vor Kurzem abgelehnt': 'yeniden denenmedi, posta sunucusu oturum açmayı kısa süre önce reddetti',
+  'E-Mail-Versand gestört: {error}. Administratoren sehen den Hinweis auf der Startseite.': 'E-posta gönderimi çalışmıyor: {error}. Yöneticiler ana sayfada bir not görüyor.',
+  'E-Mail-Versand geht wieder.': 'E-posta gönderimi yeniden çalışıyor.',
+  'Testmail fehlgeschlagen:': 'Deneme e-postası gönderilemedi:',
 };

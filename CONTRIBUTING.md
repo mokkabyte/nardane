@@ -69,6 +69,7 @@ How we treat each other: [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Security prob
 
 ## Releases (for maintainers)
 
-1. Raise the version in `package.json` and `public/js/changelog.js`, with an entry in German, English and Turkish, and in `CHANGELOG.md`
-2. Push the tag `v1.2.3`. GitHub then tests, builds the image for amd64 and arm64, starts it once and publishes it as `1.2.3`, `1.2`, `1` and
-   `latest`
+1. Raise the version in `package.json` and `public/js/changelog.js`, with an entry in German, English and Turkish, and in `CHANGELOG.md`.
+   Its section also becomes the text of the release on GitHub
+2. Push the tag `v1.2.3`. GitHub then tests, builds the image for amd64 and arm64, starts it once, publishes it as `1.2.3`, `1.2`, `1` and
+   `latest`, and creates the release with the demo file
