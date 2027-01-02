@@ -332,6 +332,33 @@ table.diff td { width: 40%; word-break: break-word; }
 table.diff del { text-decoration: line-through; color: var(--danger); background: color-mix(in srgb, var(--danger) 9%, transparent); border-radius: 3px; padding: 0 2px; }
 table.diff ins { text-decoration: none; color: var(--ok); background: color-mix(in srgb, var(--ok) 11%, transparent); border-radius: 3px; padding: 0 2px; }
 
+/* ---------- KI-Zugang, Zugriffe ---------- */
+.chip.ki-chip { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; line-height: 16px; padding: 0 7px; color: var(--male); border-color: color-mix(in srgb, var(--male) 45%, transparent); background: var(--male-bg); }
+.hg-note { margin-top: 3px; line-height: 1.45; overflow-wrap: anywhere; }
+.ki-grid { margin-bottom: 14px; }
+.ki-card { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 14px 16px 12px; background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow-sm); }
+.ki-card.on { border-color: var(--ok); }
+.ki-card h3 { font-size: 15px; overflow-wrap: anywhere; }
+.ki-card .pf-card-head { flex-wrap: wrap; gap: 4px 10px; margin-bottom: 2px; }
+.ki-line { display: grid; grid-template-columns: 10.5em minmax(0, 1fr); gap: 2px 10px; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.ki-on .ki-line { margin-bottom: 6px; }
+.ki-on .field { margin-top: 12px; }
+.ki-foot { display: flex; justify-content: space-between; align-items: center; margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border); }
+.ki-grid + .howto, .empty + .howto { margin-bottom: 12px; font-size: 13px; }
+.ki-grid + .howto ul, .empty + .howto ul { max-width: 860px; }
+.howto li + li { margin-top: 6px; }
+.howto > p { margin: 8px 0 0; }
+.ki-json { margin: 0 0 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); font: 12px/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.opt input[type=radio] { width: 16px; height: 16px; accent-color: var(--accent); }
+.shared-note { max-width: 760px; }
+table.list.access-table tbody tr { cursor: default; }
+.access-table td { vertical-align: top; line-height: 1.45; }
+.ac-when { white-space: nowrap; }
+.ac-when small { display: block; }
+.ac-who { min-width: 130px; overflow-wrap: anywhere; }
+.ac-bad .ac-what { color: var(--danger); }
+.ac-more { margin-top: 14px; }
+
 /* ---------- „In den Kalender übernehmen“ ---------- */
 .cal-choices { display: grid; gap: 4px; margin: 4px 0 14px; }
 
@@ -359,6 +386,7 @@ table.backup-list td:last-child { text-align: right; width: 40px; }
   .hg-body { padding-left: 12px; }
   table.diff tbody th { width: 90px; }
   .copy-row { flex-direction: column; }
+  .copy-row .btn { justify-content: center; }
   .auth-card { padding: 0 18px 20px; }
 }
 @media (max-width: 600px) {
@@ -407,6 +435,21 @@ table.backup-list td:last-child { text-align: right; width: 40px; }
   .roles-table td.num { padding-left: 9px !important; }
   .roles-table .ck { width: 18px; height: 18px; font-size: 11px; }
   .roles-table td.row-act { position: absolute; top: 6px; right: 6px; }
+
+  /* KI-Schlüssel und Zugriffe */
+  .admin-page > .page-head { flex-wrap: wrap; }
+  .ki-line { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ki-line .muted { font-size: 12px; }
+  .access-table thead { display: none; }
+  .access-table, .access-table tbody { display: block; width: 100%; }
+  .access-table tbody tr { display: flex; flex-wrap: wrap; gap: 1px 0; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+  .access-table tbody tr:last-child { border-bottom: 0; }
+  .access-table td { border: 0 !important; padding: 0 !important; }
+  .access-table td.ac-who, .access-table td.ac-what { flex: 1 1 100%; order: -1; }
+  .access-table td.ac-when { color: var(--muted); }
+  .ac-when small { display: inline; margin-left: 6px; }
+  .access-table td.ac-ip { overflow-wrap: anywhere; }
+  .ac-ip::before { content: "·"; margin: 0 6px; }
 
   /* Dialoge bildschirmfüllend, Fußleiste bleibt unten */
   .modal-wrap.admin-dlg { padding: 0; display: flex; }

@@ -61,8 +61,8 @@ test('Notausgang auf dem Server: Link für ein neues Passwort, auch während die
   const r = link(` ${KONTO.email.toUpperCase()} `, { APP_URL: 'https://baum.example.org/' });
   assert.match(r.stdout, /^https:\/\/baum\.example\.org\/#\/reset\/[\w-]{30,}$/m, r.stderr);
   const neu = /#\/reset\/([\w-]+)/.exec(r.stdout)[1], g = client(s.url);
-  assert.equal((await g.get(`/api/auth/reset/${alt}`)).status, 410, 'nur der neueste gilt');
-  assert.equal((await g.get(`/api/auth/reset/${neu}`)).json.email, KONTO.email);
+  assert.equal((await g.post('/api/auth/reset/check', { token: alt })).status, 410, 'nur der neueste gilt');
+  assert.equal((await g.post('/api/auth/reset/check', { token: neu })).json.email, KONTO.email);
   for (const [email, wort] of [['niemand@example.org', KONTO.email], [null, 'reset-link.mjs']]) {
     const f = link(email);
     assert.equal(f.status, 1);

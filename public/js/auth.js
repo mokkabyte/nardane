@@ -575,6 +575,73 @@ export function passwordDialog() {
   });
 }
 
+// ---------- Passwort noch einmal eingeben ----------
+// Ein Dialog für alle heiklen Schritte (needPassword() in server.mjs): St.api() öffnet ihn, sobald der Server danach fragt, und
+// wiederholt dann die Anfrage. Links zum Herunterladen tragen data-confirm, sonst käme statt der Datei eine Fehlermeldung.
+
+let asking = null;
+/** → true, wenn das Passwort stimmte (gilt 10 Minuten); mehrere Anfragen zugleich teilen sich den Dialog. */
+const askPassword = () => (asking ||= passwordPrompt().finally(() => { asking = null; }));
+
+async function passwordPrompt() {
+  const { confirmed, has_password: has, mail } = await St.api('GET', '/api/auth/confirm');
+  if (confirmed) return true;
+  const email = S.me?.user?.email || '';
+  const body = document.createElement('form');
+  body.className = 'pw-form';
+  body.noValidate = true;
+  const say = text => `<p>${esc(text)}</p>`;
+  body.innerHTML = `${has ? `${say(t('Das ist ein wichtiger Schritt. Damit ihn niemand außer dir an deinem offenen Gerät machen kann, gib bitte dein Passwort noch einmal ein. Danach wirst du 10 Minuten lang nicht wieder gefragt.'))}
+    <input type="email" name="username" autocomplete="username" value="${esc(email)}" hidden>
+    ${pwField('password', t('Dein Passwort'), 'current-password')}<button type="submit" hidden></button>`
+    : `${say(t('Für diesen Schritt brauchst du ein Passwort. Dein Konto hat noch keines, weil du dich mit einem Link aus der E-Mail anmeldest.'))}
+    ${say(mail ? t('Lass dir einen Link schicken, lege damit ein Passwort fest und mach dann hier weiter.')
+      : t('E-Mails gehen gerade nicht hinaus. Ein anderer Administrator kann dir unter „Benutzer & Profile“ einen „Link zum Passwort-Setzen“ erzeugen. Bist du der einzige, geht es mit einem Befehl auf dem Server, siehe README.'))}`}
+    <p class="auth-msg" hidden></p>
+    ${has && mail ? `<button class="link-btn" type="button" data-forgot>${esc(t('Passwort vergessen?'))}</button>` : ''}`;
+  bindPwToggles(body);
+  clearInvalidOnInput(body);
+  const sendLink = async btn => {
+    btn.disabled = true;
+    try {
+      await St.api('POST', '/api/auth/forgot', { email });
+      showMsg(body, t('An {email} ist jetzt ein Link unterwegs, mit dem du ein neues Passwort festlegst. Sieh bitte auch im Spam-Ordner nach. Kommt nichts an, kann dir ein anderer Administrator einen Link erzeugen.', { email }), 'ok');
+    } catch (e) { showMsg(body, e.message); btn.disabled = false; }
+    return false;
+  };
+  return new Promise(resolve => {
+    let ok = false;
+    const m = modal({
+      title: has ? t('Passwort bestätigen') : t('Erst ein Passwort festlegen'), body, width: 420, guard: 'none', onClose: () => resolve(ok),
+      buttons: [{ label: t('Abbrechen') }, ...(has ? [{
+        label: t('Weiter'), primary: true, onClick: async () => {
+          if (!body.password.value) { showMsg(body, t('Bitte das Passwort eingeben.'), 'err', [body.password]); return false; }
+          try { await St.api('POST', '/api/auth/confirm', { password: body.password.value }); } catch (e) {
+            showMsg(body, e.message, 'err', [body.password]);
+            body.password.select();
+            return false;
+          }
+          ok = true;
+        },
+      }] : mail ? [{ label: t('Link schicken'), primary: true, onClick: () => sendLink($('.modal-foot .primary', m.el)) }] : [])],
+    });
+    body.addEventListener('submit', e => { e.preventDefault(); $('.modal-foot .primary', m.el)?.click(); });
+    const f = $('[data-forgot]', body);
+    if (f) f.onclick = () => sendLink(f);
+  });
+}
+St.onPasswordNeeded(askPassword);
+document.addEventListener('click', async e => {
+  const a = e.target.closest?.('a[data-confirm]');
+  if (!a) return;
+  e.preventDefault();
+  try {
+    if (!(await askPassword())) return;
+    await whenOverlayIdle(); // Der Dialog nimmt seinen Verlaufseintrag zurück, das bräche den Download ab
+    location.assign(a.href);
+  } catch (err) { errorToast(err); }
+});
+
 /**
  * Profil: Name, E-Mail, Rolle, „Das bin ich“, Startperson. Speichern über PUT /api/me
  * (Name + Startperson für alle; „Das bin ich“ nur Admins – das gibt Bearbeitungsrechte).

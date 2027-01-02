@@ -31,6 +31,7 @@ services:
       FT_MIN_FREE_MB: ${FT_MIN_FREE_MB:-}
       FT_BACKUPS: ${FT_BACKUPS:-}
       FT_DIGEST: ${FT_DIGEST:-}
+      FT_MCP: ${FT_MCP:-}
       FT_DEMO: ${FT_DEMO:-}
       FT_TILE_URL: ${FT_TILE_URL:-}
       FT_TILE_ATTRIBUTION: ${FT_TILE_ATTRIBUTION:-}

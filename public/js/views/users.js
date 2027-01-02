@@ -103,15 +103,16 @@ const rulesText = p => [...(p.rules || []).map(r => ruleSummary(r).text), hintSu
 const TABS = { users: N_('Benutzer||Mehrzahl'), profiles: N_('Profile'), roles: N_('Rollen') };
 let tab = 'users';      // aktiver Reiter (zusätzlich in der Adresse: #/users/profiles)
 let userQ = '';         // Suchtext der Benutzerliste
-let users = [], roles = [], profiles = [];
+let users = [], roles = [], profiles = [], shared = []; // shared: Administratoren mit dem Postfach, aus dem die App verschickt
 let loaded = false, view = null, loadSeq = 0, ready = null;
 
 const byName = (a, b) => compare(a.name || a.email, b.name || b.email);
 async function fetchAll() {
-  const [u, r, p] = await Promise.all([St.api('GET', '/api/users'), St.api('GET', '/api/roles'), St.api('GET', '/api/profiles')]);
+  const [u, r, p, m] = await Promise.all([St.api('GET', '/api/users'), St.api('GET', '/api/roles'), St.api('GET', '/api/profiles'), St.api('GET', '/api/mail').catch(() => null)]);
   users = (Array.isArray(u) ? u : u?.users || []).slice().sort((a, b) => (a.role === 'admin' ? 0 : 1) - (b.role === 'admin' ? 0 : 1) || byName(a, b));
   roles = Array.isArray(r) ? r : [];
   profiles = (Array.isArray(p) ? p : []).slice().sort(byName);
+  shared = users.filter(x => x.role === 'admin' && m?.shared?.includes(x.name || x.email));
   loaded = true;
 }
 const roleOf = id => roles.find(r => r.id === id);
@@ -199,6 +200,7 @@ async function onPaneClick(e) {
     if (!(await whenReady())) return;
     if (act === 'invite') userDialog(null);
     else if (act === 'edit-self') { const me = users.find(u => u.id === S.me?.user?.id); if (me) userDialog(me); }
+    else if (act === 'edit-shared') { if (shared[0]) userDialog(shared[0]); }
     else if (act === 'new-profile') profileDialog(null);
     else if (act === 'new-role') roleDialog(null);
     return;
@@ -242,12 +244,19 @@ function selfNotes() {
   return out.map(x => `<p class="info-box self-note">${icon('user', 14)}<span>${esc(x)}</span><button type="button" class="btn small" data-act="edit-self">${esc(t('Jetzt ändern'))}</button></p>`).join('');
 }
 
+/** Administrator und Versand teilen sich ein Postfach: Wer das Passwort dafür am Server liest, kommt damit als Administrator herein. */
+const sharedNote = () => (shared.length ? `<div class="mail-trouble shared-note"><h3>${icon('shield', 15)} ${esc(t('Bitte eine andere E-Mail-Adresse eintragen'))}</h3>
+    <p>${esc(t('{name} meldet sich mit demselben Postfach an, aus dem die App ihre E-Mails verschickt. Das Passwort dieses Postfachs liegt auf dem Server. Wer es kennt, kann sich einen Anmeldelink schicken und hat dann alle Rechte.', { name: shared.map(u => u.name || u.email).join(', ') }))}</p>
+    <p>${esc(t('Trage bei diesem Konto eine andere Adresse ein und setze danach ein neues Passwort. Prüfe vorher, dass du dich auch mit dem jetzigen Passwort anmelden kannst.'))}</p>
+    <button type="button" class="btn small" data-act="edit-shared">${esc(t('Jetzt ändern'))}</button></div>` : '');
+
 function usersPane() {
   const mail = !!S.me?.mail;
   return `<div class="pane-head">
       <p class="muted">${t('Jeder Benutzer hat genau eine <b>Rolle</b> (was er darf) und beliebig viele <b>Profile</b> (was er sieht).')}</p>
       <button class="btn primary" data-act="invite">${icon('mail', 14)} ${esc(t('Einladen'))}</button>
     </div>
+    ${sharedNote()}
     <div class="admin-notes">
       ${selfNotes()}
       <span class="note ${mail ? 'ok' : 'warn'}">${icon('mail', 13)} ${esc(mail ? t('E-Mail-Versand eingerichtet') : t('E-Mail-Versand nicht eingerichtet – Einladungen als Link teilen'))}</span>

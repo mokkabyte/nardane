@@ -59,8 +59,13 @@ const KEEPALIVE_MAX = 60 * 1024;
 let keepaliveBytes = 0;
 const utf8Len = s => (typeof TextEncoder !== 'undefined' ? new TextEncoder().encode(s).length : s.length * 3);
 
+let askPassword = null;
+/** Vor heiklen Schritten verlangt der Server das Passwort noch einmal (403 mit confirm: true). fn fragt danach und liefert true, wenn es stimmt. */
+export const onPasswordNeeded = fn => { askPassword = fn; };
+
 /** REST-Aufruf. onHeaders(headers) erhält die Antwort-Kopfzeilen (z. B. X-FT-Version); signal bricht ihn ab (wie „keine Verbindung“). */
-export async function api(method, url, body, { raw = false, headers = {}, onHeaders = null, signal = null } = {}) {
+export async function api(method, url, body, opt = {}) {
+  const { raw = false, headers = {}, onHeaders = null, signal = null } = opt;
   if (offline()) return offline().api(method, url);
   const opts = { method, headers: { 'X-FT': '1', 'X-FT-Lang': getLang(), ...headers }, credentials: 'same-origin', signal };
   if (body !== undefined) {
@@ -85,7 +90,9 @@ export async function api(method, url, body, { raw = false, headers = {}, onHead
     if ([502, 503, 504].includes(res.status) && (!data || typeof data === 'string')) throw unreachable();
     const text = typeof data === 'string' && data.length < 200 && !/<[a-z!/]/i.test(data) ? data : ''; // nie HTML-Quelltext zeigen
     const msg = data?.error || text || t('Fehler {status}', { status: res.status });
-    throw Object.assign(new Error(msg), { status: res.status, retryAfter: +res.headers.get('Retry-After') || 0, data });
+    const confirm = res.status === 403 && data?.confirm && askPassword;
+    if (confirm && await askPassword()) return api(method, url, body, opt);
+    throw Object.assign(new Error(msg), { status: res.status, retryAfter: +res.headers.get('Retry-After') || 0, data, ...(confirm ? { cancelled: true } : {}) });
   }
   return data;
 }

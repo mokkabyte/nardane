@@ -224,6 +224,11 @@ function renderMember(el) {
       ${calendarPanel()}
       ${notifyPanel()}
       <div class="panel panel-pad">
+        <h3>${icon('eye', 15)} ${esc(t('Was die App sich merkt'))}</h3>
+        <p class="muted small">${esc(t('90 Tage lang: wann sich jemand anmeldet und wann jemand Daten herunterlädt, mit der Internetadresse des Geräts. So fallen fremde Zugriffe auf. Sehen können das nur die Administratoren.'))}</p>
+        <p class="muted small">${esc(t('Lässt ein Administrator ein KI-Programm im Stammbaum nachsehen, steht auch jeder dieser Zugriffe darin. Notizen und als privat markierte Personen bekommt es nie zu sehen.'))}</p>
+      </div>
+      <div class="panel panel-pad">
         <h3>${esc(t('Darstellung'))}</h3>
         ${appearanceFields()}
       </div>
@@ -318,7 +323,7 @@ async function loadBackups(el) {
     const relShown = rel && !fmtDateTime(ts).includes(rel) ? `<small class="muted">${esc(rel)}</small>` : '';
     return `<tr><td><b title="${esc(b.name)}">${ts ? esc(fmtDateTime(ts)) : esc(b.name)}</b>${relShown || chips ? `<span class="bk-meta">${relShown}${chips}</span>` : ''}</td>
       <td class="muted small nowrap">${esc(fmtSize(b.size))}</td>
-      <td><a class="btn small" href="/api/backups/${encodeURIComponent(b.name)}" download title="${esc(dl)}" aria-label="${esc(dl)}">${icon('download', 13)}</a></td></tr>`;
+      <td><a class="btn small" href="/api/backups/${encodeURIComponent(b.name)}" data-confirm title="${esc(dl)}" aria-label="${esc(dl)}">${icon('download', 13)}</a></td></tr>`;
   }).join('')}</table>${older > 0 ? `<p class="muted small">${esc(tn(older, '… und {n} ältere', '… und {n} ältere'))}</p>` : ''}`
     : `<p class="muted small">${esc(t('Noch keine Sicherung vorhanden.'))}</p>`;
 }
@@ -453,10 +458,10 @@ export default {
           <p class="st-note warn small" id="st-ged-privhint" ${privateHint() ? '' : 'hidden'}>${esc(privateHint(t('Vollständig, z. B. für einen Umzug: „Private Personen einbeziehen“ ankreuzen.')))}</p>
           <p class="muted small" id="st-ged-hint" hidden>${esc(t('Lebende erscheinen als „Lebende Person“ ohne Daten – gut zum Weitergeben an Forschungsportale.'))}</p>
           <div class="btn-row" style="margin-bottom:10px">
-            <a class="btn" id="st-ged" href="${gedHref(false, true)}">GEDCOM (.ged)</a>
+            <a class="btn" id="st-ged" href="${gedHref(false, true)}" data-confirm>GEDCOM (.ged)</a>
           </div>
           <div class="btn-row">
-            <a class="btn" href="/api/export/json">${esc(t('Stammbaumdaten (.json)'))}</a>
+            <a class="btn" href="/api/export/json" data-confirm>${esc(t('Stammbaumdaten (.json)'))}</a>
             <button class="btn danger" id="st-restore">${esc(t('Stammbaumdaten wiederherstellen'))}</button>
           </div>
           <p class="muted small" style="margin-top:10px">${th('Enthält nur die Stammbaumdaten (Personen, Familien, Ereignisse, Orte, Quellen, Medien-Einträge, To-Dos, Etiketten, Einstellungen) – {b}keine{_b} Fotodateien, Benutzer, Rollen, Profile und kein Änderungsprotokoll. Beim Wiederherstellen bleiben diese unverändert. Für eine komplette Sicherung die Backups unten verwenden.', B)}</p>

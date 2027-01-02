@@ -59,6 +59,8 @@ is welcome, critical eyes on the code included.
   lists of ancestors and descendants; to print or save as SVG, PNG or HTML
 - **Tools:** how two people are related, consistency check, duplicates, statistics, birthdays for your calendar
 - **One encrypted file** with the tree for a relative without internet, see [Offline file](#offline-file)
+- **AI access, if you want it:** an AI program of your choice looks things up, sends suggestions or makes changes that you can undo. Off by default, never
+  deletes, best used with a model on your own computer, see [AI access](docs/AI-ACCESS.md)
 - **GEDCOM** import and export, so your data can come in and leave again
 - **German, English, Turkish;** light and dark; for phone, tablet and computer
 - **Small:** one Node process, one SQLite file, no other dependencies, nothing to build. No adverts, no tracking, no cloud
@@ -170,8 +172,10 @@ The app needs an address of its own (`tree.example.org`), a sub-path such as `ex
 ## Email (optional)
 
 Set `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` and `APP_URL`. The app then sends invitations, sign-in links and links for a new
-password, a note to administrators about new suggestions and failed backups, and, if you switch it on, a monthly family letter.
-Without email everything else works; the app shows administrators the links to pass on.
+password, notes to administrators (new suggestions, failed backups, an administrator signing in on a new device) and, if you switch it on, a
+monthly family letter. Without email everything else works; the app shows administrators the links to pass on.
+
+Use a mailbox that no administrator signs in with. Its password is stored on the server, and anybody who knows it could have a sign-in link sent there.
 
 Port 465 uses TLS from the start, 587 uses STARTTLS. The app never sends a password over an unencrypted connection.
 
@@ -284,6 +288,7 @@ Changed values only take effect in a new container, `docker restart` is not enou
 | `FT_BACKUPS` | on | `0` = no nightly backup and no backup alerts |
 | `FT_MIN_FREE_MB` | `500` | Below this much free space, administrators get an email |
 | `FT_DIGEST` | on | `0` = never send the family letter or the daily summary. When on, the app's own settings decide |
+| `FT_MCP` | off | AI access over MCP at `/mcp`. `1` = only over HTTPS through the reverse proxy in `FT_TRUST_PROXY` or, without Docker, from the same computer. `http` = also unencrypted from your own network; any device there can then read along. Every key is created and switched on by an administrator in the app, see [AI access](docs/AI-ACCESS.md) |
 | `SMTP_HOST` | – | Mail server. Empty = no email |
 | `SMTP_PORT` | `465` | `465` = TLS, `587` = STARTTLS |
 | `SMTP_SECURE` | by port | `ssl`, `starttls`, or `none` (without a password only) |
@@ -314,6 +319,8 @@ A family tree contains personal data, most of all about **people who are alive**
 - Hide living people from those who do not need to see them (profile option *Hide living people*), and mark somebody as *Private* to
   keep them out of exports, unless an administrator includes them (relatives with access still see them)
 - In many countries purely private use within the family is exempt from data protection law. Making the tree public is not
+- If you let an AI program in, the model behind it reads everything the program reads. With a service on the internet, that is another company
+- For 90 days, the app records sign-ins and downloads with the internet address of the device. Only administrators see this list
 - Sign-in is always required, and search engines are asked to stay out. Whoever runs the server can read everything on it
 
 The browser contacts other services in three cases only. Opening *Places* loads the **map**: the map library Leaflet from unpkg.com and map images

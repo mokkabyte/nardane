@@ -412,6 +412,17 @@ input[aria-invalid="true"]:focus, select[aria-invalid="true"]:focus, textarea[ar
 @media (min-width: 861px) and (max-height: 700px) and (pointer: fine) {
   #sidebar.sb-admin > .sb-group { height: 1px; margin: 5px 10px; padding: 0; overflow: hidden; background: var(--border-strong); color: transparent; }
 }
+/* Mit „KI-Zugang“ ein Menüpunkt mehr: dieselben Stufen früher, am Ende eine engere */
+@media (min-width: 861px) and (max-height: 840px) and (pointer: fine) {
+  #sidebar.sb-admin:has(> [data-view=ki]) > a { padding-top: 2px; padding-bottom: 2px; }
+  #sidebar.sb-admin:has(> [data-view=ki]) > .sb-group { padding-top: 5px; padding-bottom: 1px; }
+}
+@media (min-width: 861px) and (max-height: 735px) and (pointer: fine) {
+  #sidebar.sb-admin:has(> [data-view=ki]) > .sb-group { height: 1px; margin: 5px 10px; padding: 0; overflow: hidden; background: var(--border-strong); color: transparent; }
+}
+@media (min-width: 861px) and (max-height: 690px) and (pointer: fine) {
+  #sidebar.sb-admin:has(> [data-view=ki]) > a { padding-top: 1px; padding-bottom: 1px; }
+}
 /* Orte-Karte im Dunkelmodus gedämpft (Token je Thema) */
 .leaflet-tile-pane { filter: var(--map-tile-filter); }
 

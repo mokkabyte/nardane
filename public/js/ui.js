@@ -82,6 +82,7 @@ const ICON_PATHS = {
   suggest: 'M3 3.5h14v10.5h-7l-4 3.5V14H3zM6.5 7.2h7M6.5 10.4h4.5',
   refresh: 'M16.5 10a6.5 6.5 0 1 1-1.9-4.6M16.5 3v3.6h-3.6',
   chevron: 'M6 8l4 4 4-4',
+  ki: 'M4 8h12v8.5H4zM10 8V4.8M10 4.8a1.2 1.2 0 1 0 0-2.4 1.2 1.2 0 0 0 0 2.4zM7.5 11.3v1.8M12.5 11.3v1.8M1.8 10.8v3M18.2 10.8v3',
 };
 export function icon(name, size = 18, cls = '') {
   const sw = name === 'more' ? 2.6 : 1.5;
@@ -533,6 +534,7 @@ export function toast(msg, type = 'info', ms = 3200, { action = '', onAction = n
 }
 
 export function errorToast(e) {
+  if (e?.cancelled) return; // Passwortabfrage abgebrochen: Wer „Abbrechen“ tippt, braucht keine Fehlermeldung
   console.error(e);
   toast(e?.message || String(e), 'error', 8000);
 }
@@ -1178,6 +1180,12 @@ export const mailNotice = (m, { home = false } = {}) => (m ? `<section class="ma
     <p class="muted small">${esc(t('Einladungen kannst du solange als Link weitergeben. Dieser Hinweis verschwindet von selbst, sobald es wieder geht.'))}</p>
     ${home ? `<a class="btn small" href="#/settings?mail">${esc(t('Mit einer Testmail prüfen'))}</a>` : ''}
   </section>` : '');
+/** Kennzeichen an allem, was über den KI-Zugang kam (Änderungen, Vorschläge), und der Name dazu. */
+export const kiChip = () => `<span class="chip ki-chip" title="${esc(t('Kam von einem KI-Programm'))}">${icon('ki', 12)} ${esc(t('KI'))}</span>`;
+export const kiName = name => t('KI-Zugang „{name}“', { name });
+/** Reiter über den beiden Protokollen: Änderungen und Zugriffe. */
+export const logTabs = on => `<div class="seg ad-tabs" role="tablist">${[['history', t('Änderungen')], ['access', t('Zugriffe')]].map(([v, l]) => `<button type="button" role="tab" data-log="${v}" aria-selected="${v === on}"${v === on ? ' class="on"' : ''}>${esc(l)}</button>`).join('')}</div>`;
+export const bindLogTabs = el => $('.ad-tabs', el).addEventListener('click', e => { const b = e.target.closest('[data-log]:not(.on)'); if (b) window.FT.go(`#/${b.dataset.log}`); });
 /** „gerade eben“, „vor 5 Min.“, „gestern“, „vor 3 Tagen“, sonst Datum. */
 export function relTime(v) {
   if (!v) return '';

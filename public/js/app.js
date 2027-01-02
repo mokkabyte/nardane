@@ -41,6 +41,9 @@ const VIEWS = {
   settings: { title: N_('Import & Einstellungen'), memberTitle: N_('Einstellungen'), short: N_('Einstellungen'), icon: 'settings', load: () => import('./views/settings.js'), group: N_('Werkzeuge') },
   users: { title: N_('Benutzer & Profile'), icon: 'users', load: () => import('./views/users.js'), group: N_('Verwaltung'), admin: true },
   history: { title: N_('Änderungen'), icon: 'history', load: () => import('./views/history.js'), group: N_('Verwaltung'), admin: true },
+  // Reiter neben „Änderungen“ (logTabs), nicht im Menü: Dort ist bei niedrigem Fenster kein Platz mehr
+  access: { title: N_('Zugriffe'), icon: 'eye', load: () => import('./views/access.js'), admin: true, hidden: true, nav: 'history' },
+  ki: { title: N_('KI-Zugang'), short: N_('KI-Zugang||kurz'), icon: 'ki', load: () => import('./views/ki.js'), group: N_('Verwaltung'), admin: true, when: () => !!S.me?.ki }, // nur mit FT_MCP
   // Korrekturen und Ergänzungen: für alle Rollen; Admins im Menü unter „Verwaltung“
   suggestions: { title: N_('Vorschläge'), icon: 'suggest', load: () => import('./views/suggestions.js'), group: N_('Verwaltung') },
   // Nicht im Menü: erreichbar über „Neuigkeiten“ unten in der Seitenleiste und im Benutzermenü
@@ -52,7 +55,7 @@ const MEMBER_MORE = ['families', 'events', 'places', 'sources', 'todos', 'charts
 const MORE_KEY = 'ft.menuMore';
 
 /** Ansicht für den angemeldeten Benutzer sichtbar? (Admin-Ansichten nur für Admins, in der Offline-Datei nur Ansichten ohne Server) */
-const allowed = name => !!VIEWS[name] && (!VIEWS[name].admin || St.can('admin')) && !St.offline()?.ohne.includes(name);
+const allowed = name => !!VIEWS[name] && (!VIEWS[name].admin || St.can('admin')) && VIEWS[name].when?.() !== false && !St.offline()?.ohne.includes(name);
 const viewTitle = name => t((!St.can('admin') && VIEWS[name].memberTitle) || VIEWS[name].title);
 
 let active = { name: null, mod: null, route: null, cleanup: null };
@@ -180,7 +183,7 @@ async function render() {
   document.title = `${title} – ${(!St.offline() && S.settings.tree_name) || NAME}`;
   el.className = `view-${route.name}`;
   el.dataset.title = long; // Seitentitel über Listen und Formularen (home.css, „Seitentitel“)
-  setActiveNav(route.name);
+  setActiveNav(def.nav || route.name);
   // Leiste schon vor dem Zeichnen ein-/ausblenden: Diagramme passen sich beim Aufbau in die Fläche ein
   $('#app').classList.toggle('with-inspector', inspectorOpen && !!active.mod.inspector);
   const r = active.mod.render(el, route);
@@ -402,7 +405,7 @@ function renderSidebar() {
   };
   renderSidebarFoot();
   (St.offline()?.menue || renderUserMenu)($('#sb-user'));
-  setActiveNav(parseRoute().name);
+  setActiveNav(VIEWS[parseRoute().name].nav || parseRoute().name);
   setSuggestBadge(suggestCount);
 }
 

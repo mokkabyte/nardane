@@ -303,7 +303,7 @@ test('Links prüfen: ohne oder mit falschem Token 410, die Angaben nur zum passe
   const k = await konto('pruefen'), g = client(u.url), reset = link(k.email, 'reset');
   assert.equal((await g.post('/api/auth/reset/check', { token: reset })).json.email, k.email);
   for (const [p, body] of [['reset', {}], ['invite', { token: reset }], ['reset', { token: ['x'] }], ['reset', { token: 'x'.repeat(43) }]]) assert.equal((await g.post(`/api/auth/${p}/check`, body, VON('203.0.113.9'))).status, 410);
-  assert.equal((await g.get(`/api/auth/reset/${reset}`)).status, 200, 'alte Form für offene Seiten');
+  assert.equal((await g.get(`/api/auth/reset/${reset}`)).status, 404, 'nie in der Adresse: Sie stünde im Protokoll des Proxys');
 });
 
 test('Anmeldeseiten: Listen und Objekte statt Text werden abgewiesen, ohne Serverfehler', async () => {

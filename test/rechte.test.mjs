@@ -62,7 +62,8 @@ function link(email, kind) {
   return token;
 }
 const tokenOf = r => r.json.invite_url.split('/').pop();
-const resetGilt = async token => (await u.gast().get(`/api/auth/reset/${token}`)).status;
+const resetGilt = async token => (await u.gast().post('/api/auth/reset/check', { token })).status;
+const einladungGilt = async token => (await u.gast().post('/api/auth/invite/check', { token })).status;
 const einloesen = async token => (await u.gast().post('/api/auth/link/redeem', { token })).status;
 /** Neues aktives Konto (eingeladen und angenommen) → { id, email, password, client } */
 async function konto(name, role = 'viewer') {
@@ -76,18 +77,18 @@ async function konto(name, role = 'viewer') {
 test('Geänderte E-Mail-Adresse entwertet alle bisherigen Links', async () => {
   const r = await admin.post('/api/users/invite', { email: 'tante@falsch.test', name: 'Tante', role: 'viewer', profiles: [], send_mail: false });
   const alt = tokenOf(r), id = r.json.user.id;
-  assert.equal((await u.gast().get(`/api/auth/invite/${alt}`)).status, 200);
+  assert.equal(await einladungGilt(alt), 200);
   const nach = await admin.put(`/api/users/${id}`, { email: 'tante@richtig.test' });
   assert.equal(nach.status, 200);
   assert.equal(nach.json.status, 'invited');
   assert.equal(nach.json.invite, null); // Liste zeigt „Keine gültige Einladung“
-  assert.equal((await u.gast().get(`/api/auth/invite/${alt}`)).status, 410);
+  assert.equal(await einladungGilt(alt), 410);
   assert.equal((await u.gast().post('/api/auth/invite/accept', { token: alt, name: 'Fremd', password: 'vier-lose-Blaetter-7' })).status, 410);
   const neu = await admin.post(`/api/users/${id}/resend`, { send_mail: false });
-  assert.equal((await u.gast().get(`/api/auth/invite/${tokenOf(neu)}`)).status, 200);
+  assert.equal(await einladungGilt(tokenOf(neu)), 200);
   // Nur der Name geändert: Die Einladung bleibt gültig
   await admin.put(`/api/users/${id}`, { name: 'Tante Neu', email: 'tante@richtig.test' });
-  assert.equal((await u.gast().get(`/api/auth/invite/${tokenOf(neu)}`)).status, 200);
+  assert.equal(await einladungGilt(tokenOf(neu)), 200);
   // Passwort-Link eines aktiven Kontos ebenso
   const k = await konto('adresse');
   const reset = link(k.email, 'reset');
@@ -112,7 +113,7 @@ test('Passwortwechsel und „Alle Sitzungen beenden“ entwerten offene Anmelde-
   assert.equal(await resetGilt(reset), 410);
   const ein = await admin.post('/api/users/invite', { email: 'offen@example.test', name: 'Offen', role: 'viewer', profiles: [], send_mail: false });
   await admin.post(`/api/users/${ein.json.user.id}/logout-all`);
-  assert.equal((await u.gast().get(`/api/auth/invite/${tokenOf(ein)}`)).status, 200);
+  assert.equal(await einladungGilt(tokenOf(ein)), 200);
 });
 
 test('Andere Geräte abmelden: jeder nur das eigene Konto, dieses Gerät bleibt angemeldet', async () => {
@@ -475,7 +476,7 @@ test('Oberfläche: nach korrigierter Adresse gleich einen neuen Einladungslink a
   await page.click('.modal-foot .primary');
   const neu = (await page.locator('#ir-url').inputValue()).split('/').pop();
   assert.notEqual(neu, tokenOf(r));
-  assert.equal((await u.gast().get(`/api/auth/invite/${neu}`)).status, 200);
+  assert.equal(await einladungGilt(neu), 200);
   await page.context().close();
 });
 

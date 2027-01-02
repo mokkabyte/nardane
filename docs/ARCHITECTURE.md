@@ -18,6 +18,7 @@ Browser ── https ── reverse proxy ── http ── server.mjs (port 51
 | `lib/reset-link.mjs` | Command-line tool: link for a new password without email |
 | `lib/gedcom.mjs` | GEDCOM in both directions |
 | `lib/suggestions.mjs`, `lib/digest.mjs` | Suggestions from relatives; family letter and summary for administrators |
+| `lib/ki.mjs` | AI access: keys, `/mcp` (MCP over Streamable HTTP), five tools, daily amounts. The permissions are in `lib/scope.mjs` |
 | `lib/calendar.mjs` | Calendar file (.ics) with birthdays of living people and wedding anniversaries, as a download only |
 | `lib/offline.mjs`, `public/js/offline/` | The encrypted offline file, see [OFFLINE-FILE.md](OFFLINE-FILE.md) |
 | `lib/demo.mjs` | The invented family for `FT_DEMO=1` |
@@ -81,6 +82,15 @@ update therefore never mixes old and new modules. If it asks for an old view, it
 **Backups** are made with `VACUUM INTO`, packed with the photos, then unpacked and checked (`integrity_check`, number of people and files). An
 unchanged tree is skipped, with at least one backup per calendar week. The app shows the time in `backups/.offsite` as "last external copy"; your own
 copy script writes it.
+
+**AI access** (`FT_MCP`, `lib/ki.mjs`): `POST /mcp` speaks the MCP revision 2026-07-28 and the earlier ones with `initialize`, without keeping anything between two requests. Order of the checks: no browser
+(`Origin`), the way in (HTTPS through the registered proxy, the same computer, or a private network with `FT_MCP=http`; always `viaHttps()`, never `isHttps()`), key, sender address, switched on, requests per minute;
+the key is checked again once the body has arrived. Only the checksum of a key is stored, and backups do not contain it, so no key survives a restore. A change runs through `mutate()` twice: first as a preview that is rolled back and returns a one-time code for exactly
+this content, then for real. Administrators manage keys under *AI access* (`views/ki.js`). Setting it up: [AI-ACCESS.md](AI-ACCESS.md). Without `FT_MCP`, `/mcp`, `/.well-known/oauth-*` and `/api/ki` answer 404.
+
+**Access log, password again, emails:** `accesses` keeps sign-ins, failed attempts, exports, downloaded backups and every AI request for 90 days, without names and search texts (`GET /api/access`, administrators only).
+Before anything that gives somebody access or more rights, locks or deletes an account, replaces the tree or hands everything out at once, `needPassword()` asks for the password again (403 with `confirm: true`, then `POST /api/auth/confirm`); it counts for 10 minutes in this session. In the browser, `St.api()` opens the one dialog for it and then repeats the request; download links carry `data-confirm`. Administrators get an email at once on
+exactly three occasions (`adminMail()`): an administrator signs in on a new device, an administrator is added or their address changes, an AI key is switched on.
 
 ## Easy to get wrong
 

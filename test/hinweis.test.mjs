@@ -192,7 +192,7 @@ async function antworten() {
   for (const p of ['/api/tree', '/api/me', '/api/version', '/api/calendar', '/api/calendar.ics?scope=all', '/api/export/json', '/api/export/gedcom', '/api/suggestions']) {
     const r = await gast.get(p);
     assert.equal(r.status, 200, `${p} ${r.text.slice(0, 200)}`);
-    out[p] = r.text.replace(/"exported_at": ?"[^"]*"/, '').replace(/^1 DATE .*\r?\n2 TIME .*$/m, '');
+    out[p] = r.text.replace(/"exported_at": ?"[^"]*"/, '').replace(/^1 DATE .*\r?\n2 TIME .*$/m, '').replace(/^DTSTAMP:.*$/gm, '');
   }
   out.etag = (await gast.get('/api/tree')).headers.get('etag');
   return out;
@@ -258,6 +258,7 @@ test('Die Zahl verrät nicht, wann jemand etwas einträgt: höchstens einmal am 
   srv.child.kill('SIGUSR2');
   while (!srv.log().includes('ein Tag')) await new Promise(r => setTimeout(r, 20));
   assert.deepEqual(await hidden(), { [jonas]: zahl0 + 2 });
+  assert.equal((await admin.post('/api/auth/confirm', { password: DEMO.password })).status, 200); // nach 10 Minuten fragt das Ändern von Profilen wieder
   // Ändert der Administrator das Profil, ebenso
   await verborgenes();
   assert.deepEqual(await hidden(gast, { 'X-FT-Lang': 'en' }), { [jonas]: zahl0 + 2 });

@@ -41,12 +41,38 @@ family view and the details panel. Everywhere else nothing hints at hidden peopl
 - **For "my wife's family"** we suggest: a branch starting from her, with partners, living people not hidden, the note on her husband. Make her the
   start person of the account as well, otherwise her brothers and sisters do not have him on their first screen
 
+## AI access
+
+Off by default (`FT_MCP`). Every key is a user of its own, never an administrator and never somebody's account. Only administrators create keys, and they have to enter their
+password again for it. How to set it up: [AI-ACCESS.md](AI-ACCESS.md)
+
+| Level | Living people | Deceased people |
+|---|---|---|
+| 1 (default) | only as a number, without id and gender | names, events, places, relationships |
+| 2 | name, other names, gender, relationships; for the rest only "on record, hidden" | as above |
+| 3 | like deceased people | as above |
+
+- **Never, at any level:** people marked as private, notes, sources, picture titles and texts on events (only the hint that they exist), photos, users, export, logs
+- Every key can **read**; an administrator adds **suggest** and **change** one by one
+- **Change means:** names, gender, events (type, date, place), new people, families, children and places. Never: deleting, emptying, moving, replacing partners or parents,
+  making somebody a child of their own descendants, changing existing places, or overwriting or uncovering hidden details of living people. There are suggestions for that
+- **Whether somebody is still alive is decided by a human**, at every level. Whatever would turn a person who counts as living into a deceased one only works as a suggestion: a death, but also a birth in 1850, an old wedding or
+  an old child. Otherwise members for whom living people are hidden would suddenly see names and notes. People without any dates count as living too. New people bring their dates along in the same call
+- **Where it says "on record, hidden"** for a living person (level 2), no new event is possible, whatever its type. The answer would otherwise reveal what is there already
+- **Families with only one visible partner** are closed as soon as any family in the tree has a partner marked as private: no events, no second partner, no children, only suggestions. Refusing just that one family
+  would give the private person away. Without private partners this does not apply
+- **New people** added by an AI have no owner. At level 1, it cannot see a new living person afterwards either
+
 ## Contract for the code
 
 - `computeAccess()` in `lib/scope.mjs` works out which people are visible, editable or anonymised, `filterTree()` returns the filtered data. Every
   output of personal data (API, export, media, mail, calendar) uses this filtered data, never `allData()`
 - `checkOp()` checks each single change, `finishBatch()` and `assertScopeKept()` the result: nobody can widen their own part by their own changes
-- Error messages never reveal whether something hidden exists. They always say "This change is not possible." or 404
+- AI access: `view()` works with the access user (`kiUser()` in `lib/ki.mjs`, recognisable by `user.ki`), `kiData()` (without private people) and `kiGrants(level)`. "Living people by
+  name only" is `hide_living: 2` → `access.sealed`. The fixed limits are in `kiOnly()`, called by `checkOp()` before everything else. `access.living` records who counts as living, and
+  `assertScopeKept()` refuses if somebody is missing afterwards. A refusal may only depend on what the AI can see anyway. `lib/ki.mjs` itself decides nothing about people
+- Error messages never reveal whether something hidden exists. They always say "This change is not possible." or 404. AI access adds when somebody would count as
+  deceased afterwards, because that already follows from what the AI sees
 - The note about hidden people: `hiddenBehind()` counts, `hiddenFor()` in `server.mjs` keeps the number for the day. It is only sent in `GET /api/tree` as
   `perm.hidden = { person id: number }`. Never put it into `filtered()` (the source of exports, offline file, calendar and mail) or `contentTag()`
   (`/api/version` would then report every hidden change). Only the chosen person is stored (`profiles.hint_person_id`)

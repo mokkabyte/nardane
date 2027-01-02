@@ -4,7 +4,7 @@
 // bleibt darin einzeln rückgängig zu machen.
 import * as St from '../store.js';
 import { S } from '../store.js';
-import { $, $$, esc, icon, toast, errorToast, confirmDialog, modal, relTime, fmtDateTime, emptyState } from '../ui.js';
+import { $, $$, esc, icon, toast, errorToast, confirmDialog, modal, relTime, fmtDateTime, emptyState, kiChip, kiName, logTabs, bindLogTabs } from '../ui.js';
 import { eventType, typeLabel, genderLabel, GENDERS, FAMILY_REL_TYPES, CHILD_REL_TYPES, NAME_TYPES } from '../types.js';
 import { initialsOf } from '../auth.js';
 import { t, tn, N_, fmtNum } from '../i18n.js';
@@ -106,7 +106,9 @@ function groupRows(rows) {
     g.rows.sort((a, b) => (a.id ?? 0) - (b.id ?? 0)); // innerhalb des Vorgangs chronologisch
     const f = g.rows[0];
     g.ts = g.rows[g.rows.length - 1].ts || f.ts;
-    g.user = f.user_name || '';
+    g.ki = !!f.ki;
+    g.user = f.ki ? kiName(f.user_name) : f.user_name || '';
+    g.note = f.note || '';
     g.user_id = f.user_id || null;
     g.undone = g.rows.find(r => r.undone_at)?.undone_at || null;
     g.canUndo = !!g.batch && !g.undone && g.rows.some(r => r.can_undo);
@@ -126,11 +128,11 @@ const tsOf = x => Date.parse(x || '') || 0;
 /**
  * Aufeinanderfolgende Vorgänge (neueste zuerst) mit genau einer Änderung am selben Datensatz durch denselben Benutzer,
  * höchstens 2 min auseinander → eine Serie { series: true, key, groups (neueste zuerst) }. Nur „Neu“ und „Geändert“;
- * „Neu“ kann nur der erste (älteste) Schritt sein. Rückgängig gemachte Vorgänge bleiben einzeln.
+ * „Neu“ kann nur der erste (älteste) Schritt sein. Rückgängig gemachte Vorgänge bleiben einzeln, ebenso die einer KI: Jeder hat seine Begründung.
  */
 export function seriesOf(groups) {
   const out = [];
-  const single = g => (g.rows.length === 1 && !g.undone && (g.rows[0].action === 'update' || g.rows[0].action === 'create') ? recKey(g.rows[0]) : null);
+  const single = g => (g.rows.length === 1 && !g.undone && !g.ki && (g.rows[0].action === 'update' || g.rows[0].action === 'create') ? recKey(g.rows[0]) : null);
   for (const g of groups) {
     const key = single(g);
     const prev = out[out.length - 1];
@@ -191,13 +193,14 @@ function groupHtml(g) {
   const who = g.user || (g.user_id ? t('Unbekannt') : t('System / Bestand'));
   return `<div class="hist-group${g.undone ? ' undone' : ''}${open ? ' open' : ''}" data-key="${esc(g.key)}">
     <div class="hg-head">
-      <span class="user-ava sm" title="${esc(who)}">${esc(g.user ? initialsOf(g.user) : '·')}</span>
+      <span class="user-ava sm" title="${esc(who)}">${g.ki ? icon('ki', 15) : esc(g.user ? initialsOf(g.user) : '·')}</span>
       <div class="hg-main">
         <div class="hg-title"><span class="act ${ac}">${esc(actionLabel(g.main.action))}</span> ${esc(summaryText(g.main) || entityLabel(g.main.entity))}${n > 1 ? ` <span class="muted">${esc(tn(more, 'und {n} weitere Änderung', 'und {n} weitere Änderungen'))}</span>` : ''}</div>
-        <div class="hg-meta muted small"><b>${esc(who)}</b> · <span title="${esc(fmtDateTime(g.ts, { seconds: true }))}">${esc(relTime(g.ts))}</span>
+        <div class="hg-meta muted small">${g.ki ? `${kiChip()} <b>${esc(g.rows[0].user_name)}</b>` : `<b>${esc(who)}</b>`} · <span title="${esc(fmtDateTime(g.ts, { seconds: true }))}">${esc(relTime(g.ts))}</span>
           ${n > 1 ? ' · ' + Object.entries(counts).map(([a, c]) => `${esc(fmtNum(c))}× ${esc(actionLabel(a))}`).join(', ') : ''}
           ${g.undone ? ` · <span class="undone-chip">${icon('undo', 11)} ${esc(t('rückgängig gemacht {when}', { when: relTime(g.undone) }))}</span>` : ''}
           ${!g.undone && g.rows.some(r => r.file_purged) ? ` · <span class="undone-chip">${icon('trash', 11)} ${esc(t('Datei endgültig gelöscht – nicht mehr rückgängig zu machen'))}</span>` : ''}</div>
+        ${g.note ? `<div class="hg-note small">${esc(t('Begründung: {text}', { text: g.note }))}</div>` : ''}
       </div>
       <div class="hg-actions">
         ${g.canUndo ? `<button class="btn small" data-undo="${esc(g.batch)}">${icon('undo', 13)} ${esc(t('Rückgängig'))}</button>` : ''}
@@ -267,7 +270,7 @@ function filtered() {
   // Suche im angezeigten (übersetzten) und im gespeicherten Kurztext
   return state.rows.filter(r => (!state.user || String(r.user_id ?? '') === state.user)
     && (!state.entity || r.entity === state.entity)
-    && (!q || St.normSearch(`${summaryText(r)} ${r.summary} ${r.user_name || ''}`).includes(q)));
+    && (!q || St.normSearch(`${summaryText(r)} ${r.summary} ${r.ki ? kiName(r.user_name) : r.user_name || ''} ${r.note || ''}`).includes(q)));
 }
 
 function draw(el) {
@@ -280,7 +283,7 @@ function draw(el) {
   $('#hi-more', el).hidden = state.done || !state.rows.length;
   // Filterlisten aus den geladenen Zeilen
   const users = new Map();
-  for (const r of state.rows) users.set(String(r.user_id ?? ''), r.user_name || (r.user_id ? t('Unbekannt') : t('System / Bestand')));
+  for (const r of state.rows) users.set(String(r.user_id ?? ''), r.ki ? kiName(r.user_name) : r.user_name || (r.user_id ? t('Unbekannt') : t('System / Bestand')));
   const us = $('#hi-user', el);
   us.innerHTML = `<option value="">${esc(t('Alle Benutzer'))}</option>` + [...users].map(([id, n]) => `<option value="${esc(id)}">${esc(n)}</option>`).join('');
   us.value = users.has(state.user) ? state.user : '';
@@ -324,6 +327,7 @@ export default {
       <div class="page-head"><div><h2>${esc(t('Änderungen'))}</h2>
         <p class="muted">${esc(t('Wer hat wann was geändert – mit Vorher/Nachher. Einzelne Vorgänge lassen sich rückgängig machen, solange sie nicht von späteren Änderungen überholt wurden.'))}</p></div>
         <button class="btn" id="hi-reload">${icon('history', 14)} ${esc(t('Aktualisieren'))}</button></div>
+      ${logTabs('history')}
       <div class="filters">
         <input type="search" id="hi-q" placeholder="${esc(t('Suchen …'))}" value="${esc(state.q)}">
         <select id="hi-user"></select><select id="hi-entity"></select>
@@ -332,6 +336,7 @@ export default {
       <div id="hi-list" class="hist-list" data-keep-scroll="hist"><p class="muted">${esc(t('Wird geladen …'))}</p></div>
       <div class="center" style="margin-top:14px"><button class="btn" id="hi-more" hidden>${esc(t('Ältere Änderungen laden'))}</button></div>
     </div>`;
+    bindLogTabs(el);
     loadMore(el, { reset: true });
     $('#hi-reload', el).onclick = () => loadMore(el, { reset: true });
     $('#hi-more', el).onclick = () => loadMore(el);

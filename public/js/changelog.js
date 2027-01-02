@@ -4,9 +4,33 @@
 //   { version: '1.2.3', date: '2026-01-31', title: { de, en, tr }, items: [{ de, en, tr, admin? }] }
 // test/i18n.test.mjs prüft Vollständigkeit und Version.
 
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.2.0';
 
 export const CHANGELOG = [
+  {
+    version: '1.2.0',
+    date: '2027-01-02',
+    title: { de: 'Mehr Schutz und KI-Zugang', en: 'More protection and AI access', tr: 'Daha fazla koruma ve yapay zekâ erişimi' },
+    items: [
+      {
+        de: 'Unter „Einstellungen“ erfährst du jetzt, was die App protokolliert: Anmeldungen und Downloads. Nur Administratoren sehen diese Einträge, nach 90 Tagen werden sie gelöscht.',
+        en: 'Settings now explain what the app logs: sign-ins and downloads. Only administrators can see these records, and they are deleted after 90 days.',
+        tr: 'Ayarlar bölümünde artık uygulamanın hangi kayıtları tuttuğunu görebilirsiniz: girişler ve indirmeler. Bu kayıtları yalnızca yöneticiler görür, 90 gün sonra silinirler.',
+      },
+      {
+        de: 'Auf Wunsch kann ein KI-Programm im Stammbaum nachsehen, Vorschläge senden oder etwas ändern. Du musst den Zugang erst einschalten, auch auf dem Server (siehe Anleitung). Es kann nichts löschen und niemanden als verstorben markieren.',
+        en: 'If you like, an AI program can look things up in the family tree, send suggestions or make changes. Access is off until you turn it on, on the server as well (see the guide). It cannot delete anything or mark anyone as deceased.',
+        tr: 'İsterseniz bir yapay zekâ programı soy ağacında bilgi arayabilir, öneri gönderebilir veya değişiklik yapabilir. Siz açana kadar erişim kapalıdır; sunucuda da açılması gerekir (kılavuza bakın). Hiçbir şeyi silemez ve kimseyi vefat etmiş olarak işaretleyemez.',
+        admin: true,
+      },
+      {
+        de: 'Vor wichtigen Schritten, etwa einem Export oder einer neuen Einladung, fragt die App dich erneut nach deinem Passwort.',
+        en: 'Before important steps, such as exporting data or sending an invitation, the app asks for your password again.',
+        tr: 'Verileri dışa aktarma veya davet gönderme gibi önemli adımlardan önce uygulama şifrenizi yeniden sorar.',
+        admin: true,
+      },
+    ],
+  },
   {
     version: '1.1.0',
     date: '2027-01-01',

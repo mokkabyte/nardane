@@ -23,3 +23,15 @@ export async function umgebung({ persons = 900, env = {} } = {}) {
 }
 /** Mengen je Entität aus GET /api/tree bzw. JSON-Export */
 export const mengen = t => Object.fromEntries(['persons', 'families', 'children', 'events', 'places', 'names', 'media', 'media_links', 'sources', 'citations', 'todos', 'labels'].map(k => [k, (t[k] || []).length]));
+/** Mails aus dem Datei-Versand (MAIL_TRANSPORT=file): [{ betreff, an, text }] – entschlüsselt, älteste zuerst */
+export function mails(d) {
+  const o = path.join(d, 'outbox');
+  if (!fs.existsSync(o)) return [];
+  return fs.readdirSync(o).filter(f => f.endsWith('.eml')).sort().map(f => {
+    const [kopf, ...rest] = fs.readFileSync(path.join(o, f), 'utf8').split('\r\n\r\n');
+    const wort = s => s.replace(/\r\n /g, '').replace(/=\?UTF-8\?B\?([^?]*)\?=/g, (_, b) => Buffer.from(b, 'base64').toString('utf8'));
+    const text = Buffer.from(rest.join('\n\n').replace(/=\r\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))), 'latin1').toString('utf8');
+    const zeile = name => wort(new RegExp(`^${name}: ([\\s\\S]*?)\\r\\n(?! )`, 'm').exec(kopf)[1]);
+    return { betreff: zeile('Subject'), an: zeile('To'), text };
+  });
+}

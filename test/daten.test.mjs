@@ -8,7 +8,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { once } from 'node:events';
 import { fileURLToPath } from 'node:url';
 import { DatabaseSync } from 'node:sqlite';
-import { umgebung, mengen, DEMO } from './helfer/umgebung.mjs';
+import { umgebung, mengen, DEMO, mails as ausgang } from './helfer/umgebung.mjs';
 import { launch, openPage, KEIN_BROWSER } from './helfer/browser.mjs';
 import { TreeDB } from '../lib/db.mjs';
 import * as gedcom from '../lib/gedcom.mjs';
@@ -25,17 +25,8 @@ const personen = async c => (await c.get('/api/tree')).json.persons.length;
 const archive = d => { try { return fs.readdirSync(path.join(d, 'backups')).filter(f => f.endsWith('.tar.gz')); } catch { return []; } };
 /** Zweite Verbindung auf die Datenbank des laufenden Servers (wie ein Werkzeug auf der Kommandozeile) */
 const zweite = d => { const c = new DatabaseSync(path.join(d, 'familytree.db')); c.exec('PRAGMA busy_timeout = 3000'); return c; };
-/** Mails aus dem Datei-Versand: [{ betreff, an, text }] – entschlüsselt, älteste zuerst */
-function mails(d) {
-  const o = path.join(d, 'outbox');
-  if (!fs.existsSync(o)) return [];
-  return fs.readdirSync(o).filter(f => f.endsWith('.eml')).sort().map(f => {
-    const [kopf, ...rest] = fs.readFileSync(path.join(o, f), 'utf8').split('\r\n\r\n');
-    const wort = s => s.replace(/\r\n /g, '').replace(/=\?UTF-8\?B\?([^?]*)\?=/g, (_, b) => Buffer.from(b, 'base64').toString('utf8'));
-    const text = Buffer.from(rest.join('\n\n').replace(/=\r\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))), 'latin1').toString('utf8');
-    return { betreff: wort(/^Subject: ([\s\S]*?)\r\n(?! )/m.exec(kopf)[1]), text };
-  });
-}
+/** Alarme, ohne die Meldung über den Administrator auf einem neuen Gerät */
+const mails = d => ausgang(d).filter(m => !m.betreff.startsWith('Anmeldung auf einem neuen Gerät'));
 
 const browser = await launch(); // vor dem ersten Test – ein „await“ dazwischen brächte die Testreihenfolge durcheinander
 let u, admin, mit;

@@ -13,5 +13,6 @@ import server from './server.js';
 import contrib from './contrib.js';
 import offline from './offline.js';
 import protokoll from './protokoll.js';
+import ki from './ki.js';
 
-export default { ...core, ...shell, ...auth, ...admin, ...edit, ...charts, ...reports, ...analysis, ...lists, ...kinship, ...server, ...contrib, ...offline, ...protokoll };
+export default { ...core, ...shell, ...auth, ...admin, ...edit, ...charts, ...reports, ...analysis, ...lists, ...kinship, ...server, ...contrib, ...offline, ...protokoll, ...ki };

@@ -59,6 +59,8 @@ değil 😉 Geri kalan herkese kapımız açık, koda eleştirel gözle bakanlar
   ata ve torun listeleri; yazdırmak ya da SVG, PNG ve HTML olarak kaydetmek için
 - **Araçlar:** iki kişi arasındaki akrabalık, tutarlılık denetimi, yinelenen kayıtlar, istatistikler, takviminiz için doğum günleri
 - **Şifreli tek dosya:** interneti olmayan akrabalar için soy ağacı, bkz. [Çevrimdışı dosya](#çevrimdışı-dosya)
+- **İsterseniz yapay zekâ erişimi:** seçtiğiniz bir yapay zekâ programı ağaca bakar, öneri gönderir veya geri alabileceğiniz değişiklikler yapar.
+  Başlangıçta kapalıdır, hiçbir şeyi silmez, en iyisi kendi bilgisayarınızdaki bir modeldir, bkz. [yapay zekâ erişimi](docs/AI-ACCESS.md) (İngilizce)
 - **GEDCOM** içe ve dışa aktarma: Verileriniz girebilir, istediğinizde geri de çıkabilir
 - **Almanca, İngilizce, Türkçe;** açık ve koyu tema; telefon, tablet ve bilgisayar için
 - **Küçük:** tek Node süreci, tek SQLite dosyası, başka bağımlılık yok, derleme yok. Reklam yok, izleme yok, bulut yok
@@ -172,8 +174,10 @@ Uygulamanın kendine ait bir adresi olmalıdır (`tree.example.org`); `example.o
 ## E-posta (isteğe bağlı)
 
 `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` ve `APP_URL` değerlerini verin. Uygulama o zaman davetleri, giriş bağlantılarını ve yeni
-şifre bağlantılarını gönderir, yöneticilere yeni önerileri ve başarısız yedeklemeleri bildirir, isterseniz ayda bir aile mektubu yollar.
-E-posta olmadan geri kalan her şey yine çalışır; uygulama bağlantıları iletmeniz için yöneticilere gösterir.
+şifre bağlantılarını gönderir, yöneticilere haber verir (yeni öneriler, başarısız yedeklemeler, bir yöneticinin yeni bir cihazda giriş yapması) ve
+isterseniz ayda bir aile mektubu yollar. E-posta olmadan geri kalan her şey yine çalışır; uygulama bağlantıları iletmeniz için yöneticilere gösterir.
+
+Hiçbir yöneticinin giriş yapmak için kullanmadığı bir posta kutusu seçin. Şifresi sunucuda durur ve onu bilen biri oraya bir giriş bağlantısı gönderilmesini isteyebilir.
 
 465 numaralı port baştan şifrelidir (TLS), 587 STARTTLS kullanır. Uygulama şifrelenmemiş bir bağlantı üzerinden asla şifre göndermez.
 
@@ -286,6 +290,7 @@ kullanmıyorsanız `docker stop nardane && docker rm nardane` ve ardından yeni 
 | `FT_BACKUPS` | açık | `0` = gece yedeklemesi ve yedekleme uyarıları yok |
 | `FT_MIN_FREE_MB` | `500` | Boş alan bunun altına inince yöneticiler e-posta alır |
 | `FT_DIGEST` | açık | `0` = aile mektubunu ve günlük özeti hiç gönderme. Açıkken uygulamadaki ayarlar belirler |
+| `FT_MCP` | kapalı | `/mcp` adresinde MCP ile yapay zekâ erişimi. `1` = yalnızca `FT_TRUST_PROXY` içindeki vekil sunucu üzerinden HTTPS ile veya Docker olmadan aynı bilgisayardan. `http` = ek olarak kendi ağınızdan şifrelenmeden; o zaman ağdaki her cihaz okuyabilir. Her anahtarı bir yönetici uygulamada oluşturur ve orada açar, bkz. [yapay zekâ erişimi](docs/AI-ACCESS.md) (İngilizce) |
 | `SMTP_HOST` | – | Posta sunucusu. Boş = e-posta yok |
 | `SMTP_PORT` | `465` | `465` = TLS, `587` = STARTTLS |
 | `SMTP_SECURE` | porta göre | `ssl`, `starttls` veya `none` (yalnızca `SMTP_PASS` olmadan) |
@@ -317,6 +322,8 @@ Bir soy ağacı kişisel veri içerir; özellikle de **yaşayan** ve belki bunda
 - Yaşayanları, görmesi gerekmeyenlerden gizleyin (profilde *Yaşayanları gizle*) ve dışa aktarmalara girmemesi gereken
   kişileri *Gizli* olarak işaretleyin; onları dışa aktarmaya ancak bir yönetici ekleyebilir (erişimi olan akrabalar onları yine görür)
 - Aile içindeki tamamen özel kullanım birçok ülkede veri koruma yasalarının dışındadır. Ağacı herkese açmak ise değildir
+- Bir yapay zekâ programına erişim verirseniz programın okuduğu her şeyi arkasındaki model de okur. İnternetteki bir hizmette bu başka bir şirkettir
+- Uygulama girişleri ve indirmeleri cihazın internet adresiyle birlikte 90 gün saklar. Bu listeyi yalnızca yöneticiler görür
 - Giriş yapmadan hiçbir şey görülmez ve arama motorlarından dışarıda kalmaları istenir. Sunucuyu işleten kişi oradaki her şeyi okuyabilir
 
 Tarayıcı yalnızca üç durumda başka hizmetlere bağlanır. *Yerler* bölümü **haritayı** yükler: Leaflet harita kitaplığını unpkg.com adresinden, harita

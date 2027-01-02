@@ -4,7 +4,7 @@
 // Server (ein Medium verwendet die Datei). Daten kommen aus /api/suggestions (lib/suggestions.mjs).
 import * as St from '../store.js';
 import { S } from '../store.js';
-import { $, esc, avatar, modal, toast, errorToast, emptyState, relTime, fmtDateTime, pickPerson, placeOps, confirmDialog, genderClass, refreshPlaceList, confirmDates, icon, resizeImage, photoPager } from '../ui.js';
+import { $, esc, avatar, modal, toast, errorToast, emptyState, relTime, fmtDateTime, pickPerson, placeOps, confirmDialog, genderClass, refreshPlaceList, confirmDates, icon, resizeImage, photoPager, kiChip } from '../ui.js';
 import { t, th, tn, N_ } from '../i18n.js';
 import { fmtDate, normalizeDate } from '../dates.js';
 import { FIELDS, fieldLabel, coupleName, currentOf, eventFor, datePreview, openSuggest, suggestionsChanged } from '../suggest.js';
@@ -136,7 +136,7 @@ function cardHtml(s, admin) {
     ${s.message ? `<p class="sg-msg">${esc(s.message)}</p>` : ''}
     ${photosHtml(s)}
     ${answer}
-    <footer class="sg-foot"><span class="small muted">${meta}</span><span class="btn-row">${btns.join('')}</span></footer>
+    <footer class="sg-foot"><span class="small muted">${s.ki ? `${kiChip()} ` : ''}${meta}</span><span class="btn-row">${btns.join('')}</span></footer>
   </article>`;
 }
 
@@ -146,9 +146,10 @@ async function load() {
   return list;
 }
 
-function answerField(value = '', placeholder = '') {
-  return `<label class="field"><span>${esc(t('Antwort an den Absender (optional)'))}</span>
-    <textarea data-answer rows="3" maxlength="1000" placeholder="${esc(placeholder)}">${esc(value)}</textarea></label>`;
+/** Antwort an den Absender. Ein KI-Programm bekommt keine, es kann sie nicht lesen. */
+function answerField(s, placeholder = '') {
+  return s.ki ? '' : `<label class="field"><span>${esc(t('Antwort an den Absender (optional)'))}</span>
+    <textarea data-answer rows="3" maxlength="1000" placeholder="${esc(placeholder)}"></textarea></label>`;
 }
 
 /** „Übernehmen“: Wert prüfen/anpassen, über St.batch speichern, dann Status setzen. */
@@ -173,7 +174,7 @@ function acceptDialog(s, redraw) {
       <label class="field"><span>${esc(fieldLabel(s.field))}</span>${input}</label>
       <p class="small muted" data-preview aria-live="polite"></p>
       ${leftHint(s)}
-      ${answerField('', t('z. B. „Danke, ist eingetragen!“'))}
+      ${answerField(s, t('z. B. „Danke, ist eingetragen!“'))}
       <p class="small muted">${esc(t('Die Änderung erscheint wie jede andere unter „Änderungen“ und lässt sich dort rückgängig machen.'))}</p>
     </div>`,
     buttons: [
@@ -186,7 +187,7 @@ function acceptDialog(s, redraw) {
           if (def.kind === 'date' && !(await confirmDates([[fieldLabel(s.field), value, $('[data-value]', body)]]))) return false;
           const ops = acceptOps(s, value);
           if (ops.length) await St.batch(ops, { source: 'suggestion' });
-          await St.api('PUT', `/api/suggestions/${encodeURIComponent(s.id)}`, { status: 'accepted', answer: $('[data-answer]', body).value });
+          await St.api('PUT', `/api/suggestions/${encodeURIComponent(s.id)}`, { status: 'accepted', answer: $('[data-answer]', body)?.value || '' });
           toast(t('Übernommen.'), 'ok');
           suggestionsChanged();
           await redraw(true);
@@ -299,14 +300,14 @@ function decideDialog(s, status, redraw) {
       ${changeHtml(s)}
       ${s.message ? `<p class="sg-msg">${esc(s.message)}</p>` : ''}
       ${leftHint(s)}
-      ${answerField('', reject ? t('z. B. „Laut Urkunde stimmt das Datum.“') : t('z. B. „Danke für den Hinweis!“'))}
+      ${answerField(s, reject ? t('z. B. „Laut Urkunde stimmt das Datum.“') : t('z. B. „Danke für den Hinweis!“'))}
     </div>`,
     buttons: [
       { label: t('Abbrechen') },
       {
         label: reject ? t('Ablehnen') : t('Als erledigt markieren'), primary: true,
         onClick: async ({ body }) => {
-          await St.api('PUT', `/api/suggestions/${encodeURIComponent(s.id)}`, { status, answer: $('[data-answer]', body).value });
+          await St.api('PUT', `/api/suggestions/${encodeURIComponent(s.id)}`, { status, answer: $('[data-answer]', body)?.value || '' });
           toast(reject ? t('Vorschlag abgelehnt.') : t('Als erledigt markiert.'), 'ok');
           suggestionsChanged();
           await redraw(true);

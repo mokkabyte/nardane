@@ -60,6 +60,8 @@ Ordnung 😉 Alle anderen sind willkommen, gern auch mit kritischem Blick in den
   ganzen Sätzen, Ahnen- und Nachkommenliste; zum Drucken oder als SVG, PNG und HTML
 - **Werkzeuge:** Wie sind zwei Personen verwandt? Plausibilität, Duplikate, Statistik, Geburtstage für den Kalender
 - **Eine verschlüsselte Datei** mit dem Stammbaum für Verwandte ohne Internet, siehe [Offline-Datei](#offline-datei)
+- **KI-Zugang, wenn du willst:** Ein KI-Programm deiner Wahl sieht nach, sendet Vorschläge oder ändert etwas, und du kannst es rückgängig machen. Ab Werk aus,
+  löscht nie, am besten mit einem Modell auf dem eigenen Rechner, siehe [KI-Zugang](docs/AI-ACCESS.md) (englisch)
 - **GEDCOM** lesen und schreiben: Deine Daten kommen hinein und auch wieder heraus
 - **Deutsch, Englisch, Türkisch;** hell und dunkel; für Handy, Tablet und Computer
 - **Klein:** ein Node-Prozess, eine SQLite-Datei, keine weiteren Abhängigkeiten, nichts zu bauen. Keine Werbung, keine Zählung der
@@ -174,8 +176,10 @@ Die App braucht eine eigene Adresse (`tree.example.org`); ein Unterordner wie `e
 ## E-Mail (freiwillig)
 
 `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` und `APP_URL` setzen. Dann verschickt die App Einladungen, Anmeldelinks und Links
-für ein neues Passwort, gibt Administratoren Bescheid über neue Vorschläge und fehlgeschlagene Sicherungen und schickt auf Wunsch einmal im
-Monat einen Familienbrief. Ohne E-Mail geht alles andere auch; Administratoren bekommen die Links dann zum Weitergeben angezeigt.
+für ein neues Passwort, gibt Administratoren Bescheid (neue Vorschläge, fehlgeschlagene Sicherungen, Anmeldung eines Administrators auf einem neuen Gerät)
+und schickt auf Wunsch einmal im Monat einen Familienbrief. Ohne E-Mail geht alles andere auch; Administratoren bekommen die Links dann zum Weitergeben angezeigt.
+
+Nimm ein Postfach, mit dem sich kein Administrator anmeldet. Sein Passwort liegt auf dem Server, und wer es kennt, könnte sich dorthin einen Anmeldelink schicken lassen.
 
 Port 465 ist von Anfang an verschlüsselt (TLS), 587 nutzt STARTTLS. Über eine unverschlüsselte Verbindung schickt die App nie ein Passwort.
 
@@ -290,6 +294,7 @@ Geänderte Werte gelten erst in einem neuen Container, `docker restart` genügt 
 | `FT_BACKUPS` | an | `0` = keine Nachtsicherung und keine Warnungen dazu |
 | `FT_MIN_FREE_MB` | `500` | Bei weniger freiem Speicher bekommen Administratoren eine E-Mail |
 | `FT_DIGEST` | an | `0` = Familienbrief und Tageszusammenfassung nie verschicken. Sonst entscheiden die Einstellungen in der App |
+| `FT_MCP` | aus | KI-Zugang über MCP unter `/mcp`. `1` = nur über HTTPS mit dem Reverse Proxy aus `FT_TRUST_PROXY` oder, ohne Docker, vom selben Rechner. `http` = zusätzlich unverschlüsselt aus dem eigenen Netz; jedes Gerät dort kann dann mitlesen. Jeden Schlüssel legt ein Administrator in der App an und schaltet ihn dort ein, siehe [KI-Zugang](docs/AI-ACCESS.md) (englisch) |
 | `SMTP_HOST` | – | Mailserver. Leer = keine E-Mail |
 | `SMTP_PORT` | `465` | `465` = TLS, `587` = STARTTLS |
 | `SMTP_SECURE` | nach Port | `ssl`, `starttls` oder `none` (nur ohne Passwort) |
@@ -320,6 +325,8 @@ Ein Stammbaum enthält personenbezogene Daten, vor allem über **Menschen, die l
 - Blende Lebende für alle aus, die sie nicht sehen müssen (im Profil *Lebende ausblenden*), und kennzeichne Personen als *Privat*, die in keinen
   Export gehören, außer ein Administrator nimmt sie ausdrücklich auf (Verwandte mit Zugriff sehen sie weiterhin)
 - Rein private Nutzung in der Familie ist in vielen Ländern vom Datenschutzrecht ausgenommen. Eine Veröffentlichung ist es nicht
+- Lässt du ein KI-Programm hinein, liest das Modell dahinter alles mit, was das Programm liest. Bei einem Dienst im Internet ist das eine andere Firma
+- Die App merkt sich 90 Tage lang Anmeldungen und Downloads mit der Internetadresse des Geräts. Diese Liste sehen nur Administratoren
 - Ohne Anmeldung ist nichts zu sehen, und Suchmaschinen werden gebeten, draußen zu bleiben. Wer den Server betreibt, kann alles darauf lesen
 
 Nur in drei Fällen ruft der Browser fremde Dienste auf. Die Ansicht *Orte* lädt die **Karte**: die Kartenbibliothek Leaflet von unpkg.com und

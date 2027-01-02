@@ -145,6 +145,8 @@ const SERVER_PATTERNS = [
   ['key', new RegExp(String.raw`\b(?:N_)\(\s*$`)],
   ['key', new RegExp(String.raw`\btr\(${ARG},\s*$`)],
   ['key', /\blt\(\s*$/], // Protokoll und Kommandozeile
+  ['key', /(?<![.\w])(?:t|no|bad)\(\s*$/], // lib/ki.mjs: Texte, Ablehnungen und Antworten des KI-Zugangs
+  ['key', new RegExp(String.raw`(?<![.\w])fail\(${ARG},\s*$`)],
   ['plural-one', new RegExp(String.raw`\bltn\(${ARG},\s*$`)],
   ['plural-other', new RegExp(String.raw`\bltn\(${ARG},\s*''\s*,\s*$`)],
   ['plural-one', new RegExp(String.raw`\btrn\(${ARG},${ARG},\s*$`)],

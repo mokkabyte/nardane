@@ -9,15 +9,15 @@ import { pipeline } from 'node:stream';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { TreeDB, ENTITIES, ENTITY_LABEL, REFS, ROLE_CAPS, sameVal, dbTrouble, httpError } from './lib/db.mjs';
 import { importGedcom, exportGedcom, decodeGedcom, countKnown } from './lib/gedcom.mjs';
-import { computeAccess, filterTree, dropPrivate, mediaFileName, checkOp, finishBatch, assertScopeKept, previewGrant, previewProfile, normalizeGrant, permsOf, treePerm, hiddenBehind, ANON_NAME } from './lib/scope.mjs';
+import { computeAccess, filterTree, dropPrivate, kiData, kiGrants, mediaFileName, checkOp, finishBatch, assertScopeKept, previewGrant, previewProfile, normalizeGrant, permsOf, treePerm, hiddenBehind, ANON_NAME } from './lib/scope.mjs';
 import * as mail from './lib/mail.mjs';
 import * as backup from './lib/backup.mjs';
 import * as auth from './lib/auth.mjs';
 import { calendarEntries, calendarFile } from './lib/calendar.mjs';
 import { DEMO, createDemo } from './lib/demo.mjs';
 import { buildShell } from './lib/offline.mjs';
-import { tr, trn, lt, ltn, langOf, mailLang, localizeParams } from './lib/i18n.mjs';
-import { isLang, N_ } from './public/js/i18n.js';
+import { tr, trn, lt, ltn, langOf, mailLang, localizeParams, ZONE } from './lib/i18n.mjs';
+import { isLang, localeOf, N_ } from './public/js/i18n.js';
 import { NAME, KENNUNG, KENNUNGEN, mitName } from './public/js/marke.js';
 import { normalizeDate } from './public/js/dates.js';
 
@@ -38,6 +38,8 @@ const APP_URL = (process.env.APP_URL || '').trim().replace(/\/+$/, '');
 const off = v => /^(0|false|no|nein|off|aus)$/i.test(String(v || '').trim());
 const BACKUPS = !off(process.env.FT_BACKUPS);
 const DIGEST = !off(process.env.FT_DIGEST); // Familienbrief/Admin-Zusammenfassung (stündliche Prüfung)
+/** KI-Zugang (lib/ki.mjs): '' = aus, 'https' = nur verschlüsselt oder vom selben Rechner, 'http' = zusätzlich unverschlüsselt aus privaten Netzen. */
+const MCP = /^http$/i.test(String(process.env.FT_MCP || '').trim()) ? 'http' : flag(process.env.FT_MCP) || /^https$/i.test(String(process.env.FT_MCP || '').trim()) ? 'https' : '';
 const APP_VERSION = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version || ''; } catch { return ''; } })();
 const TEST_HOOKS = flag(process.env.FT_TEST_HOOKS); // nur Tests: POST /api/backups/nightly löst die Nachtsicherung aus, …/hourly den stündlichen Lauf
 const BOOT = crypto.randomBytes(4).toString('hex'); // Kennung dieses Prozesses (Datenstand beginnt nach Neustart wieder bei 0)
@@ -79,6 +81,9 @@ try {
 if (flag(TRUST_PROXY)) {
   console.log(lt('Hinweis: FT_TRUST_PROXY=1 vertraut nur einem Proxy auf diesem Rechner (127.0.0.1/::1). Für einen Reverse Proxy im Netz dessen Adresse angeben, z. B. FT_TRUST_PROXY=192.0.2.10.'));
 }
+
+if (MCP === 'http') console.warn(lt('Achtung: FT_MCP=http nimmt den KI-Zugang aus dem eigenen Netz auch unverschlüsselt an. Jedes Gerät dort kann den Schlüssel und die Antworten mitlesen. Besser ist ein Reverse Proxy mit https und FT_MCP=1.'));
+else if (!MCP && process.env.FT_MCP && !off(process.env.FT_MCP)) console.warn(lt('FT_MCP kennt nur 1 oder http. Der KI-Zugang bleibt aus.'));
 
 // Ohne Schreibrecht verständlich abbrechen (typisch: eingehängter Ordner gehört einem anderen Benutzer als dem im Container)
 const DB_FILE = path.join(DATA, 'familytree.db');
@@ -125,6 +130,15 @@ const mods = {
   suggestions: await loadModule('suggestions.mjs', 'initSuggestions'),
   digest: await loadModule('digest.mjs', 'initDigest'),
 };
+const ki = MCP ? (await import('./lib/ki.mjs')).createKi({
+  db, mode: MCP, version: APP_VERSION, appUrl: APP_URL, view, filtered, send, readBody, viaHttps, cleanName, needPassword,
+  log: (kind, o) => { if (kind !== 'ki_denied' || o.keyId || !tooOften(kind, 100)) db.logAccess(kind, o); }, mutate: (user, ops, o) => mutate({ user }, ops, { ...o, batch: true }),
+  suggested: id => mods.suggestions?.kiSuggestions(id) ?? 0,
+  suggest: (user, body) => mods.suggestions.kiSuggestion({ db, httpError, filtered, allData, appUrl: APP_URL, mailOk, treeName }, user, body),
+  switchedOn: (key, by) => adminMail(N_('KI-Zugang eingeschaltet – {tree}'), lang => [tr(lang, '{who} hat den KI-Schlüssel „{key}“ bis {time} eingeschaltet.', { who: by.name || by.email, key: key.name, time: zeit(key.awake_until, lang) }),
+    key.can_change ? tr(lang, 'Ein KI-Programm mit diesem Schlüssel kann im Stammbaum nachsehen und etwas ändern. Jede Änderung steht im Änderungsprotokoll. Rückgängig machen lässt sie sich, solange danach niemand dieselben Einträge geändert hat.') : tr(lang, 'Ein KI-Programm mit diesem Schlüssel kann im Stammbaum nachsehen.')]),
+  test: TEST_HOOKS && process.env.FT_KI_LIMITS ? JSON.parse(process.env.FT_KI_LIMITS) : {},
+}) : null;
 
 /**
  * Erster Admin: per FT_ADMIN_EMAIL/FT_ADMIN_PASSWORD, sonst per Einrichtungsdialog im Browser.
@@ -440,6 +454,8 @@ function trustedBaseUrl(req) {
 function mailOk() {
   try { return !!(mail.mailConfigured || mail.mailEnabled)?.(); } catch { return false; }
 }
+/** Kommt ein angeforderter Passwort- oder Anmeldelink an? Nicht bei gestörtem Versand und nicht ohne verlässliche eigene Adresse. */
+const mailsLinks = req => mailOk() && !mail.mailDown() && !!trustedBaseUrl(req);
 async function deliver(build, args) {
   const m = build({ ...args, to: args.email });
   await mail.sendMail({ to: args.email, ...m });
@@ -631,14 +647,16 @@ function allData() {
   if (full.ver !== ver) full = { ver, data: db.all() };
   return full.data;
 }
+/** Bestand, aus dem der Ausschnitt eines Benutzers entsteht (KI-Zugang: nie mit privaten Personen). */
+const baseFor = (user, data) => (user.ki ? kiData(data) : data);
 function view(user) {
-  const data = allData();
-  const key = `${full.ver}|${user.updated_at}|${user.role}|${user.status}|${user.person_id}|${user.start_person_id}`;
+  const all = allData();
+  const key = `${full.ver}|${user.updated_at}|${user.role}|${user.status}|${user.person_id}|${user.start_person_id}${user.ki ? `|${user.level}|${user.caps.edit}` : ''}`;
   let v = views.get(user.id);
   if (!v || v.key !== key) {
-    // Profile bestimmen, was sichtbar ist; die Rolle, ob dort bearbeitet werden darf
-    const eu = { ...user, caps: capsOf(user) };
-    const grants = user.role === 'admin' ? [] : db.rulesFor(user.id).map(r => ({ ...r, access: eu.caps.edit ? 'edit' : 'read' }));
+    // Profile bestimmen, was sichtbar ist; die Rolle, ob dort bearbeitet werden darf. Beim KI-Zugang steht beides am Schlüssel
+    const eu = { ...user, caps: user.ki ? user.caps : capsOf(user) }, data = baseFor(user, all);
+    const grants = user.role === 'admin' ? [] : (user.ki ? kiGrants(user.level) : db.rulesFor(user.id)).map(r => ({ ...r, access: eu.caps.edit ? 'edit' : 'read' }));
     v = { key, data, grants, user: eu, access: computeAccess(eu, grants, data), filtered: null };
     views.set(user.id, v);
   }
@@ -662,7 +680,7 @@ function anonNames(data, lang) {
 
 function meInfo(req, me) {
   const v = view(me.user);
-  return { user: meUser(me.user), perms: permsOf(v.user, v.access), mail: mailOk(), local: auth.isLocalRequest(req), map: MAP, ...(isDemo() ? { demo: true } : {}) };
+  return { user: meUser(me.user), perms: permsOf(v.user, v.access), mail: mailOk(), local: auth.isLocalRequest(req), map: MAP, ...(isDemo() ? { demo: true } : {}), ...(MCP && isAdmin(me) ? { ki: MCP } : {}) };
 }
 
 /** Freitext aus Admin-Formularen: nur Text (oder leer) – Listen/Objekte nicht still per String() umdeuten. */
@@ -804,6 +822,79 @@ function tokenFor(req, token, kind) {
   return { t, u };
 }
 
+// ---------- Zugriffsprotokoll, Passwort erneut, Sofort-Mails ----------
+
+const BAD_LOGINS = 1000;
+const futile = new Map(); // kind → { day, n }
+/** Versuche, die jeder ohne Konto oder Schlüssel auslösen kann: Nur die ersten max am Tag ins Protokoll, mehr füllte die Platte und verdeckte den Rest. */
+function tooOften(kind, max) {
+  const day = new Date().toISOString().slice(0, 10), f = futile.get(kind)?.day === day ? futile.get(kind) : { day, n: 0 };
+  futile.set(kind, f);
+  return ++f.n > max;
+}
+/** Zugriff eines Menschen vermerken. Scheitert das (Platte voll), läuft die Anfrage trotzdem weiter. */
+function logAccess(req, kind, user, detail = '', n = null) {
+  if (kind === 'login_failed' && tooOften(kind, BAD_LOGINS)) return;
+  try { db.logAccess(kind, { userId: user?.id, ip: auth.clientIp(req), detail, n }); } catch (e) { console.error(lt('Zugriff nicht protokollierbar:'), e.message); }
+}
+
+/**
+ * Vor heiklen Schritten: Wurde das Passwort in dieser Sitzung in den letzten 10 Minuten eingegeben? Sonst 403 mit confirm: true.
+ * Heikel ist, was jemandem Zugang oder mehr Rechte gibt, einen Administrator aussperrt, den Bestand ersetzt oder alles auf einmal
+ * herausgibt. Lesen kann eine gestohlene Sitzung trotzdem: Die Abfrage schützt Konten und Bestand, nicht die Daten.
+ */
+function needPassword(me) {
+  if (!auth.sessionConfirmed(me.session.id)) throw Object.assign(httpError(403, 'Bitte gib zur Sicherheit noch einmal dein Passwort ein.'), { data: { confirm: true } });
+}
+/**
+ * GET /api/auth/confirm → { confirmed, has_password, mail } (mail wie bei GET /api/setup); POST { password } → { ok }. Ohne Passwort (nur Anmeldelink) hilft „Passwort
+ * vergessen“: Nach dem neuen Passwort gilt die neue Sitzung gleich als bestätigt.
+ */
+async function confirmPassword(req, res, method) {
+  const me = currentUser(req, res);
+  if (!me) return send(res, 401, { error: 'Anmeldung erforderlich' });
+  if (method === 'GET') return send(res, 200, { confirmed: auth.sessionConfirmed(me.session.id), has_password: !!me.user.password_hash, mail: mailsLinks(req) });
+  const { password } = await readJSON(req, 4096), key = accKey(me.user.email, me.session.id);
+  if (!me.user.password_hash) throw httpError(409, 'Für dieses Konto gibt es noch kein Passwort. Setze zuerst eines über „Passwort vergessen“ auf der Anmeldeseite.');
+  auth.throttled([[accountGuard, key]]);
+  if (typeof password !== 'string' || !password || password.length > 256 || !(await auth.verifyPassword(password, me.user.password_hash))) {
+    accountGuard.fail(key);
+    logAccess(req, 'login_failed', me.user, 'confirm');
+    throw httpError(400, 'Das Passwort stimmt nicht.');
+  }
+  accountGuard.reset(key);
+  auth.confirmSession(me.session.id);
+  return send(res, 200, { ok: true });
+}
+
+const zeit = (t, lang) => new Date(t).toLocaleString(localeOf(lang), { timeZone: ZONE, dateStyle: 'medium', timeStyle: 'short' });
+/**
+ * Sofort-Mail an alle aktiven Administratoren, nur aus drei Anlässen: Administrator auf einem neuen Gerät angemeldet, Administrator
+ * hinzugefügt oder seine Adresse geändert, KI-Schlüssel eingeschaltet. Alles andere steht im Zugriffsprotokoll. lines(lang) = Inhalt,
+ * also = weitere Empfänger ({ name, email, lang }). Die Anfrage wartet nicht darauf; geht der Versand gerade gar nicht, bleibt es beim Protokoll.
+ */
+async function adminMail(subject, lines, also = []) {
+  if (!mailOk() || mail.mailDown()) return;
+  const to = new Map([...also, ...db.users().filter(u => u.role === 'admin' && u.status === 'active')].map(a => [a.email, a]));
+  for (const a of to.values()) {
+    const lang = mailLang(a), tree = treeName();
+    const text = [a.name ? tr(lang, 'Hallo {name},', { name: a.name }) : tr(lang, 'Hallo,'), '', ...lines(lang), '',
+      tr(lang, 'Ist das richtig so, musst du nichts tun. Kommt es dir fremd vor, ändere gleich dein Passwort und sieh unter „Benutzer & Profile“ nach.'),
+      ...(APP_URL ? ['', APP_URL] : [])].join('\n');
+    try {
+      await mail.sendMail({ to: { name: a.name || '', address: a.email }, subject: tr(lang, subject, { tree }), text, headers: { 'Auto-Submitted': 'auto-generated' } });
+    } catch (e) { console.error(lt('Mail an Administratoren fehlgeschlagen:'), e.message); }
+  }
+}
+/** Nach jeder gelungenen Anmeldung. known = auf diesem Gerät war das Konto schon einmal angemeldet. */
+function signedIn(req, u, how, known) {
+  logAccess(req, how, u, known ? '' : 'new_device');
+  if (u.role !== 'admin' || known) return;
+  const agent = cleanName(req.headers['user-agent']).slice(0, 80) || '–', ip = auth.clientIp(req), now = Date.now();
+  adminMail(N_('Anmeldung auf einem neuen Gerät – {tree}'), lang => [tr(lang, '{who} hat sich als Administrator auf einem Gerät angemeldet, das die App noch nicht kennt.', { who: u.name || u.email }),
+    tr(lang, 'Zeit: {time}, Adresse: {ip}, Programm: {agent}', { time: zeit(now, lang), ip, agent })]);
+}
+
 // ---------- Anmeldung, Einrichtung, Einladung ----------
 
 async function login(req, res) {
@@ -828,13 +919,15 @@ async function login(req, res) {
   }
   if (!ok || u.status === 'invited') {
     for (const [guard, key] of guards) guard.fail(key);
+    logAccess(req, 'login_failed', u);
     await sleep(400);
     return send(res, 401, { error: 'E-Mail-Adresse oder Passwort ist falsch.' });
   }
   if (u.status !== 'active') return send(res, 403, { error: 'Dieser Zugang ist gesperrt. Bitte wende dich an den Administrator.' });
   accountGuard.reset(accKey(email, device || ip));
   if (!device) accountAll.reset(email);
-  const cookie = auth.startSession(db, req, u);
+  const cookie = auth.startSession(db, req, u, { typed: true });
+  signedIn(req, u, 'login', !!device);
   return send(res, 200, { ok: true, user: meUser(u) }, { 'Set-Cookie': cookie });
 }
 
@@ -877,7 +970,7 @@ async function resetPassword(req, res) {
   auth.checkPassword(body.password, { email: u.email, name: u.name, admin: u.role === 'admin' });
   const hash = await auth.hashPassword(body.password);
   if (!db.useToken(t.id)) throw httpError(410, 'Dieser Link wurde bereits verwendet.');
-  const fresh = db.user(u.id);
+  const fresh = db.user(u.id), known = auth.seenDevice(req, u);
   if (!fresh || fresh.status !== 'active') throw httpError(410, 'Dieser Link ist nicht mehr gültig.');
   db.updateUser(u.id, { password_hash: hash });
   db.deleteSessions(u.id); // alle anderen Geräte abmelden
@@ -885,7 +978,8 @@ async function resetPassword(req, res) {
   for (const from of [auth.clientNet(req), auth.knownDevice(req, u)]) accountGuard.reset(accKey(u.email, from));
   accountAll.reset(u.email);
   resetMails.reset(u.email);
-  const cookie = auth.startSession(db, req, fresh);
+  const cookie = auth.startSession(db, req, fresh, { typed: true });
+  signedIn(req, fresh, 'login_reset', !!known);
   return send(res, 200, { ok: true, user: meUser(fresh) }, { 'Set-Cookie': cookie });
 }
 
@@ -901,7 +995,8 @@ async function acceptInvite(req, res) {
   const nu = db.updateUser(u.id, { password_hash: hash, status: 'active', name });
   db.invalidateTokens(u.id, 'invite');
   db.tx(() => db.logRaw('update', 'users', `Einladung angenommen: ${name}`), { userId: u.id });
-  const cookie = auth.startSession(db, req, nu);
+  const cookie = auth.startSession(db, req, nu, { typed: true });
+  logAccess(req, 'login_invite', nu);
   return send(res, 200, { ok: true, user: meUser(nu) }, { 'Set-Cookie': cookie });
 }
 
@@ -922,6 +1017,7 @@ async function changePassword(req, res) {
   const fresh = db.updateUser(me.user.id, { password_hash: await auth.hashPassword(newPw) });
   const ended = db.deleteSessions(me.user.id, me.session.id); // andere Geräte abmelden, dieses bleibt angemeldet
   endLinks(me.user.id);
+  auth.confirmSession(me.session.id);
   return send(res, 200, { ok: true, ended }, { 'Set-Cookie': [].concat(res.getHeader('Set-Cookie') || [], auth.deviceCookie(req, fresh)) }); // Siegel gilt je Passwort
 }
 
@@ -940,16 +1036,17 @@ async function authApi(req, res, method, b, c) {
   if (b === 'forgot' && method === 'POST') return forgot(req, res);
   if (b === 'reset' && method === 'POST' && !c) return resetPassword(req, res);
   if (b === 'invite' && c === 'accept' && method === 'POST') return acceptInvite(req, res);
-  // Link prüfen: { token } im Inhalt der Anfrage. Im Pfad stünde er in den Protokollen des Reverse Proxys; diese alte Form (GET) bleibt
-  // eine Version lang für Seiten, die beim Update noch offen waren. Verschickte Links enthalten den Token hinter „#“, der bleibt im Browser.
-  if ((b === 'reset' || b === 'invite') && (method === 'GET' ? c : method === 'POST' && c === 'check')) {
-    const { t, u } = tokenFor(req, method === 'GET' ? c : (await readJSON(req, 4096)).token, b);
+  // Link prüfen: { token } im Inhalt der Anfrage, im Pfad stünde er in den Protokollen des Reverse Proxys. Verschickte Links enthalten
+  // ihn hinter „#“, der bleibt im Browser.
+  if ((b === 'reset' || b === 'invite') && method === 'POST' && c === 'check') {
+    const { t, u } = tokenFor(req, (await readJSON(req, 4096)).token, b);
     const by = b === 'invite' ? db.user(t.created_by) : null;
     return send(res, 200, { email: u.email, name: u.name, tree_name: treeName(), lang: u.lang || null,
       ...(b === 'invite' ? { inviter: by?.name || by?.email || '', expires_at: t.expires_at } : {}) });
   }
   if (b === 'password' && method === 'POST') return changePassword(req, res);
   if (b === 'logout-others' && method === 'POST' && !c) return logoutOthers(req, res);
+  if (b === 'confirm' && (method === 'GET' || method === 'POST') && !c) return confirmPassword(req, res, method);
   return send(res, 404, { error: 'Unbekannter Endpunkt' });
 }
 
@@ -962,7 +1059,7 @@ async function authApi(req, res, method, b, c) {
 async function setupApi(req, res, method) {
   const needed = () => db.countUsers() === 0;
   if (method === 'GET') {
-    return send(res, 200, { needed: needed(), mail: mailOk() && !mail.mailDown() && !!trustedBaseUrl(req),
+    return send(res, 200, { needed: needed(), mail: mailsLinks(req),
       ...(isDemo() ? { demo: { password: DEMO.password, accounts: ['admin', 'viewer'].map(r => ({ role: r, email: DEMO[r] })).filter(a => db.userByEmail(a.email)) } } : {}) });
   }
   if (method !== 'POST') return send(res, 404, { error: 'Unbekannter Endpunkt' });
@@ -983,7 +1080,8 @@ async function setupApi(req, res, method) {
   const u = db.createUser({ email, name, role: 'admin', status: 'active', password_hash: hash, person_id, lang: isLang(body.lang) ? body.lang : null });
   db.tx(() => db.logRaw('create', 'users', `Administrator eingerichtet: ${name}`), { userId: u.id });
   setupCode = '';
-  const cookie = auth.startSession(db, req, u);
+  const cookie = auth.startSession(db, req, u, { typed: true });
+  logAccess(req, 'login', u, 'setup');
   return send(res, 200, { ok: true, user: meUser(u) }, { 'Set-Cookie': cookie });
 }
 
@@ -1000,6 +1098,7 @@ async function usersApi(req, res, me, method, id, action) {
   if (method === 'DELETE' && !action) {
     if (u.id === me.user.id) throw httpError(409, 'Das eigene Konto kann nicht gelöscht werden.');
     if (u.role === 'admin' && u.status === 'active' && activeAdmins() <= 1) throw httpError(409, 'Es muss mindestens ein aktiver Administrator bleiben.');
+    needPassword(me);
     db.tx(() => {
       db.deleteUser(u.id);
       db.logRaw('delete', 'users', `Benutzer gelöscht: ${u.name || u.email}`);
@@ -1014,8 +1113,14 @@ async function usersApi(req, res, me, method, id, action) {
     if (u.status === 'disabled') throw httpError(409, 'Dieser Zugang ist gesperrt.');
     // Mail in der Sprache des Benutzers (gespeichert), sonst in der des Admins
     const lang = mailLang(u, res.ftLang), uiLang = res.ftLang;
-    if (u.status === 'invited') return send(res, 200, { kind: 'invite', ...(await sendInvite(req, me, u, { message: body.message, wantMail, lang, uiLang })) });
-    // Bereits aktiv: Link zum Neusetzen des Passworts (z. B. wenn keine Mail eingerichtet ist)
+    if (u.status === 'invited') {
+      needPassword(me);
+      return send(res, 200, { kind: 'invite', ...(await sendInvite(req, me, u, { message: body.message, wantMail, lang, uiLang })) });
+    }
+    // Bereits aktiv: Link zum Neusetzen des Passworts (z. B. wenn keine Mail eingerichtet ist). Nie für das eigene Konto: Mit einer
+    // gestohlenen Sitzung ließe sich sonst ein neues Passwort setzen, ohne das alte zu kennen
+    if (u.id === me.user.id) throw httpError(409, 'Für dein eigenes Konto geht das hier nicht. Ändere dein Passwort über dein Profil oder nutze „Passwort vergessen“.');
+    needPassword(me);
     const r = await sendReset(u, { base: baseUrl(req), by: me.user.id, wantMail, lang, uiLang });
     return send(res, 200, { kind: 'reset', invite_url: r.url, mailed: r.mailed, ...(r.mail_error ? { mail_error: r.mail_error } : {}) });
   }
@@ -1049,6 +1154,7 @@ async function inviteUser(req, res, me, body) {
   const person_id = checkPerson(body.person_id);
   const profiles = role === 'admin' ? [] : checkProfiles(body.profiles);
   const message = textIn(body.message);
+  needPassword(me);
   const u = db.tx(() => {
     const nu = db.createUser({ email, name, role, status: 'invited', person_id, lang });
     const own = role === 'admin' ? null : personalProfile(name, body.grants, res.ftLang);
@@ -1058,9 +1164,13 @@ async function inviteUser(req, res, me, body) {
     db.logRaw('create', 'users', `Benutzer eingeladen: ${name} (${db.role(role).name}${names.length ? `; ${names.join(', ')}` : ''})`);
     return nu;
   }, { userId: me.user.id });
+  if (role === 'admin') adminAdded(me, u);
   const r = await sendInvite(req, me, u, { message, wantMail: body.send_mail !== false, lang: lang || res.ftLang, uiLang: res.ftLang });
   return { user: listUser(db.user(u.id)), ...r };
 }
+
+/** Sofort-Mail: neuer Administrator, auch durch eine geänderte Rolle. */
+const adminAdded = (me, u) => adminMail(N_('Neuer Administrator – {tree}'), lang => [tr(lang, '{by} hat {who} ({email}) zum Administrator gemacht.', { by: me.user.name || me.user.email, who: u.name || u.email, email: u.email })]);
 
 function updateUser(me, u, body, lang = 'de') {
   const f = {};
@@ -1085,6 +1195,10 @@ function updateUser(me, u, body, lang = 'de') {
   const staysAdmin = (f.role ?? u.role) === 'admin' && (f.status ?? u.status) === 'active';
   if (wasAdmin && !staysAdmin && activeAdmins() <= 1) throw httpError(409, 'Es muss mindestens ein aktiver Administrator bleiben.');
   if (u.id === me.user.id && f.status === 'disabled') throw httpError(409, 'Das eigene Konto kann nicht gesperrt werden.');
+  const newRole = f.role && f.role !== u.role, differs = k => k in f && (f[k] ?? null) !== (u[k] ?? null);
+  // „Das bin ich“ und Profile bestimmen, was jemand sieht und bearbeitet
+  const cur = profiles && db.profilesOf(u.id).map(p => p.id), more = grants || (profiles && (profiles.length !== cur.length || profiles.some(id => !cur.includes(id))));
+  if (newRole || f.email || differs('status') || differs('person_id') || more) needPassword(me);
   // Protokoll (deutsch): nur tatsächlich geänderte Felder
   const changed = Object.keys(f).filter(k => k !== 'lang' || (f.lang ?? null) !== (u.lang ?? null));
   const what = [...changed.map(k => ({ name: 'Name', email: 'E-Mail', role: 'Rolle', status: 'Status', person_id: '„Das bin ich“', start_person_id: 'Startperson', lang: 'Sprache' }[k])), ...(profiles || grants ? ['Profile'] : [])];
@@ -1100,6 +1214,9 @@ function updateUser(me, u, body, lang = 'de') {
     db.deleteSessions(u.id);
     db.invalidateTokens(u.id);
   } else if (f.email) db.invalidateTokens(u.id); // Links an die bisherige (vielleicht falsche) Adresse gelten nicht mehr
+  if (newRole && f.role === 'admin') adminAdded(me, { ...u, ...f });
+  // Auch an die bisherige Adresse: Wer ein Konto übernimmt, trägt zuerst seine eigene ein
+  else if (f.email && u.role === 'admin') adminMail(N_('Adresse eines Administrators geändert – {tree}'), l => [tr(l, '{by} hat die E-Mail-Adresse von {who} geändert: bisher {old}, jetzt {neu}.', { by: me.user.name || me.user.email, who: f.name || u.name || u.email, old: u.email, neu: f.email })], [u]);
   return listUser(db.user(u.id));
 }
 
@@ -1122,6 +1239,7 @@ async function rolesApi(req, res, me, method, id) {
     if (!caps.can_add) caps.can_household = false;
     return { name, description: cleanMessage(textIn(body.description)).slice(0, 300), ...caps };
   };
+  if (body) needPassword(me);
   if (method === 'POST' && !id) {
     const r = db.tx(() => { const nr = db.saveRole(null, fields()); db.logRaw('create', 'users', `Rolle angelegt: ${nr.name}`); return nr; }, { userId: me.user.id });
     return send(res, 200, listRole({ ...r, users: 0 }));
@@ -1168,6 +1286,7 @@ async function profilesApi(req, res, me, method, id) {
       hint_person_id: 'hint_person_id' in body ? checkPerson(body.hint_person_id) : undefined,
     };
   };
+  if (body) needPassword(me);
   if (method === 'POST' && !id) {
     const f = fields();
     const p = db.tx(() => { const np = db.saveProfile(null, { ...f, rules: f.rules || [] }); db.logRaw('create', 'users', `Profil angelegt: ${np.name}`); return np; }, { userId: me.user.id });
@@ -1280,7 +1399,7 @@ function checkBase(me, op, row) {
   const by = db.lastEditor(op.entity, op.id, Object.keys(conflict));
   const own = !!by && by === me.user.id;
   // Wer es war, erfährt nur der Administrator (Mitglieder sehen auch sonst nicht, wer etwas geändert hat)
-  throw Object.assign(httpError(409, 'Diese Angabe wurde inzwischen geändert.'), { data: { conflict, own, ...(isAdmin(me) && by && !own ? { by: db.user(by)?.name || '' } : {}) } });
+  throw Object.assign(httpError(409, 'Diese Angabe wurde inzwischen geändert.'), { data: { conflict, own, ...(isAdmin(me) && by && !own ? { by: db.user(by)?.name || db.kiKey(by)?.name || '' } : {}) } });
 }
 
 /**
@@ -1326,14 +1445,17 @@ function checkLengths(op, total) {
   if (total.n > BATCH_TEXT) throw httpError(413, 'Zu viel Text auf einmal – bitte in kleineren Schritten speichern.');
 }
 
+const PROBE = Symbol('probe'); // beendet mutate() ohne zu speichern
 /**
  * Operationen in einer Transaktion (eine batch_id im Protokoll). Mitglieder: jede Operation läuft vorher durch checkOp –
  * eine verbotene Operation bricht alles ab (403, neutrale Meldung). Danach darf die Änderung den eigenen Ausschnitt
  * nicht erweitert haben (assertScopeKept, sonst Rollback). repoint = {from, to} (nur Admin, Zusammenführen):
  * „Das bin ich“, Startpersonen und Freigaben der gelöschten Person `from` zeigen danach auf `to` (im selben Batch
  * protokolliert, „Rückgängig“ hängt sie zurück); Vorschläge finden über recordsGone() zur behaltenen Person und Familie.
+ * KI-Zugang: note = Begründung fürs Protokoll, probe = alles prüfen und dann verwerfen (Vorschau). Was er anlegt, gilt als Bestand
+ * (ohne Ersteller), sonst sähe er es trotz „Lebende ausblenden“ weiter.
  */
-function mutate(me, ops, { batch = false, repoint = null } = {}) {
+function mutate(me, ops, { batch = false, repoint = null, note = null, probe = false } = {}) {
   if (!Array.isArray(ops)) throw httpError(400, 'Ungültige Operationen');
   if (ops.length > 5000) throw httpError(413, 'Zu viele Operationen');
   const v = view(me.user);
@@ -1350,7 +1472,8 @@ function mutate(me, ops, { batch = false, repoint = null } = {}) {
   if (newTodos && before.filtered.todos.length + newTodos > MAX_TODOS) throw httpError(409, 'Mehr als {n} eigene Aufgaben sind nicht möglich – bitte zuerst erledigte löschen.', { n: MAX_TODOS });
   let batchId = null;
   let after = null;
-  db.tx(() => {
+  const version = db.version;
+  const write = () => {
     for (const raw of ops) {
       const op = prepareOp(raw, results, batch);
       let verdict = true;
@@ -1375,7 +1498,7 @@ function mutate(me, ops, { batch = false, repoint = null } = {}) {
     if (ctx) {
       finishBatch(ctx);
       // Eigene Änderung erweitert nie den eigenen Ausschnitt (z. B. Ehemann als Elternteil der Bezugsperson eintragen)
-      const data = db.all();
+      const data = baseFor(me.user, db.all());
       const access = computeAccess(v.user, v.grants, data);
       after = { access, filtered: filterTree(data, access, me.user) };
       assertScopeKept(before, after, ctx.created);
@@ -1388,7 +1511,13 @@ function mutate(me, ops, { batch = false, repoint = null } = {}) {
       const gone = db.batchRows(db.ctx.batchId).filter(r => r.action === 'delete' && ['persons', 'families'].includes(r.entity));
       mods.suggestions?.recordsGone?.(gone.map(r => JSON.parse(r.before)), merged ? repoint : null);
     }
-  }, { userId: me.user.id });
+    if (probe) throw PROBE;
+  };
+  try { db.tx(write, { userId: me.user.id, note, ...(me.user.ki ? { owner: null } : {}) }); } catch (e) {
+    if (probe) db.version = version; // zurückgerollt: Der Datenstand ist der alte, offene Seiten müssen nichts neu laden
+    if (e !== PROBE) throw e;
+    return [];
+  }
   if (!member) return results;
   for (const r of db.batchRows(batchId)) day.n += (r.before?.length || 0) + (r.after?.length || 0);
   // Mitglieder bekommen nur Werte aus ihrem gefilterten Stand (z. B. neutralisierte Kind-Zuordnungen anonymisierter
@@ -1704,6 +1833,7 @@ async function backupsApi(req, res, me, method, name) {
   if (method === 'POST' && name === 'nightly' && TEST_HOOKS) return send(res, 200, await nightlyBackup());
   if (method === 'POST' && name === 'hourly' && TEST_HOOKS) { hourly(); return send(res, 200, { ok: true }); }
   if (method === 'GET' && name) {
+    needPassword(me);
     if (!BACKUP_NAME.test(name) || name.startsWith('.')) return send(res, 400, { error: 'Ungültiger Name' });
     let stream;
     try { stream = await backup.streamBackup(DATA, name); } catch (e) {
@@ -1712,6 +1842,7 @@ async function backupsApi(req, res, me, method, name) {
       throw e;
     }
     if (!stream) return send(res, 404, { error: 'Sicherung nicht gefunden' });
+    logAccess(req, 'backup', me.user, name);
     const type = name.endsWith('.db') ? 'application/vnd.sqlite3' : 'application/gzip';
     res.writeHead(200, { 'Content-Type': type, 'Content-Disposition': attachment(name), 'Cache-Control': 'no-store', ...SEC_HEADERS });
     pipeline(stream, res, err => { if (err && err.code !== 'ERR_STREAM_PREMATURE_CLOSE') console.error(lt('Sicherung herunterladen:'), err.message); });
@@ -1734,7 +1865,15 @@ const MAIL_TROUBLE = { // Ursache → was nicht geht, was zu tun ist (auch als A
   recipient: [N_('Der Mailserver nimmt deine E-Mail-Adresse nicht an.'), N_('Prüfe sie unter „Benutzer & Profile“.')],
 };
 const mailWords = (lang, kind) => { const [text, ...advice] = (MAIL_TROUBLE[kind] || MAIL_TROUBLE.net).map(x => tr(lang, x)); return { text, advice: advice.join(' ') }; };
-const mailStatus = lang => { const s = mail.mailTrouble(); return { trouble: s && { kind: s.kind, since: s.since, ...mailWords(lang, s.kind) } }; };
+/**
+ * shared = Administratoren, die sich mit dem Postfach anmelden, aus dem die App verschickt: Dessen Passwort steht auf dem Server, und wer es
+ * kennt, liest dort auch ihre Anmeldelinks.
+ */
+const mailStatus = lang => {
+  const s = mail.mailTrouble(), box = auth.normEmail(process.env.SMTP_USER);
+  const shared = box ? db.users().filter(u => u.role === 'admin' && u.status === 'active' && u.email === box).map(u => u.name || u.email) : [];
+  return { trouble: s && { kind: s.kind, since: s.since, ...mailWords(lang, s.kind) }, ...(shared.length ? { shared } : {}) };
+};
 
 let mailTimer = null, mailSaid = null; // mailSaid: Ursache, die schon im Protokoll steht
 function planMailCheck(ms) {
@@ -1795,7 +1934,7 @@ async function mailApi(req, res, me, method, sub) {
 function modCtx(req, res, me, method, parts) {
   return {
     req, res, me, method, parts, lang: res.ftLang, db, send, readJSON, httpError, view, filtered, allData,
-    baseUrl: trustedBaseUrl(req), appUrl: APP_URL, mailOk, treeName, storeUpload: opts => storeUpload(req, me, opts),
+    baseUrl: trustedBaseUrl(req), appUrl: APP_URL, mailOk, treeName, storeUpload: opts => storeUpload(req, me, opts), signedIn: (u, how, known) => signedIn(req, u, how, known),
   };
 }
 /** Modul-Funktion ausführen; antwortet sie nicht selbst: zurückgegebenes Objekt als JSON, sonst 404. */
@@ -1902,6 +2041,7 @@ function calendarApi(res, me, url, file) {
   if (near && !self) throw httpError(400, 'Für „Nahe Familie“ muss dein Konto mit einer Person verknüpft sein.');
   const entries = calendarEntries(data, { near: near ? self : null });
   if (!entries.length) throw httpError(404, 'Es gibt noch keine Geburtstage oder Hochzeitstage mit vollständigem Datum.');
+  logAccess(res.req, 'export', me.user, 'calendar', entries.length);
   const name = tr(lang, '{tree} – Geburtstage & Hochzeitstage', { tree: treeName() });
   return send(res, 200, calendarFile(entries, { lang, name }), { 'Content-Type': 'text/calendar; charset=utf-8', 'Content-Disposition': attachment(`${fileName(name)}.ics`) });
 }
@@ -1918,6 +2058,7 @@ function offlineApi(res, me) {
   const enc = pickEncoding(res.req);
   const body = enc ? (offlineShell[enc] ||= compress(offlineShell.raw, enc)) : offlineShell.raw;
   db.tx(() => db.logRaw('export', 'offline', 'Offline-Datei erstellt'), { userId: me.user.id });
+  logAccess(res.req, 'export', me.user, 'offline');
   return send(res, 200, body, enc ? { 'Content-Encoding': enc, Vary: 'Accept-Encoding' } : {});
 }
 
@@ -2019,8 +2160,10 @@ async function api(req, res, url) {
   if (a === 'export' && (b === 'gedcom' || b === 'json') && method === 'GET') {
     const v = view(me.user);
     if (!permsOf(v.user, v.access).canExport) throw httpError(403, 'Der Export ist für diesen Zugang nicht freigegeben.');
+    if (admin) needPassword(me);
     // Mitglieder exportieren nur ihren (gefilterten) Ausschnitt
     const data = filtered(me.user, v);
+    logAccess(req, 'export', me.user, b, data.persons.length);
     const tree = data.settings?.tree_name || NAME;
     if (b === 'gedcom') {
       const text = exportGedcom(data, {
@@ -2052,6 +2195,7 @@ async function api(req, res, url) {
       } catch { /* unlesbar → 0 */ }
       return send(res, 200, { persons_now: allData().persons.length, persons_new: (text.match(/^[ \t]*0[ \t]+@[^@\r\n]+@[ \t]+INDI\b/gm) || []).length, known, replace });
     }
+    needPassword(me);
     const saved = await backupBefore(replace ? backup.ANLASS.ersetzen : backup.ANLASS.import);
     if (!saved) return replace ? replaceFailed() : send(res, 503, { error: 'Die Sicherung vor dem Import ist fehlgeschlagen – es wurde nichts geändert.' });
     // Importierte Datensätze gelten als Bestand (created_by = NULL), protokolliert wird der Admin
@@ -2067,6 +2211,7 @@ async function api(req, res, url) {
       if (data[e] != null && (!Array.isArray(data[e]) || data[e].some(r => !r || typeof r !== 'object'))) throw httpError(400, 'Sicherung fehlerhaft ({entity})', { entity: e });
     }
     if (dry) return send(res, 200, { persons_now: allData().persons.length, persons_new: (data.persons || []).length, replace: true });
+    needPassword(me);
     const saved = await backupBefore(backup.ANLASS.ersetzen);
     if (!saved) return replaceFailed();
     db.tx(() => {
@@ -2089,6 +2234,13 @@ async function api(req, res, url) {
     return send(res, 200, previewGrant(grant, allData(), { unnamed: tr(res.ftLang, 'Unbenannt') }));
   }
   if (a === 'backups') return backupsApi(req, res, me, method, b);
+  // Zugriffsprotokoll: GET /api/access?limit&before → [{ id, ts, kind, user_name, key_name, ip, detail, n }], neueste zuerst
+  if (a === 'access' && method === 'GET' && !b) {
+    adminOnly(me);
+    const num = k => parseInt(url.searchParams.get(k), 10), before = num('before');
+    return send(res, 200, db.accesses(Math.min(Math.max(num('limit') || 200, 1), 1000), Number.isFinite(before) ? before : null));
+  }
+  if (a === 'ki' && ki) { adminOnly(me); return ki.api({ req, res, me, method, parts, readJSON, baseUrl: baseUrl(req) }); }
   if (a === 'mail' && !c) return mailApi(req, res, me, method, b);
 
   if (Object.hasOwn(ENTITIES, a)) {
@@ -2137,6 +2289,9 @@ const server = http.createServer(async (req, res) => {
       if (req.method !== 'GET' && req.method !== 'HEAD' && req.headers['x-ft'] !== '1' && !unsub) return send(res, 403, { error: 'Ungültige Anfrage' });
       return await api(req, res, url);
     }
+    if (/^\/mcp\/?$/.test(url.pathname) && ki) return await ki.handle(req, res);
+    // MCP-Programme suchen hier nach einer Anmeldung mit OAuth: ehrlich „nicht gefunden“ statt der Startseite
+    if (/^\/(?:mcp\/?$|\.well-known\/oauth-)/.test(url.pathname) || (ki && /^\/(?:\.well-known\/openid-configuration|register$)/.test(url.pathname))) return send(res, 404, tr(res.ftLang, 'Nicht gefunden'));
     if (url.pathname.startsWith('/media/')) {
       const me = currentUser(req, res);
       if (!me) return send(res, 401, tr(res.ftLang, 'Anmeldung erforderlich'));
@@ -2193,6 +2348,7 @@ function hourly() {
     // Nicht während einer Sicherung: Sie liest die Dateien womöglich gerade
     if (!backupJobs.size) mods.suggestions?.purgeSuggestionPhotos?.({ inUse: f => fileReferenced(f) || db.fileInChanges(f), remove: dropFile });
     purgeParts();
+    auth.pruneConfirmed();
     for (const g of [ipGuard, accountGuard, accountAll, tokenGuard, forgotGuard, resetMails]) g.prune();
     for (const [id, w] of written) if (Date.now() - w.since > 864e5) written.delete(id);
     for (const [id, m] of vorgaenge) { altesVergessen(m); if (!m.size) vorgaenge.delete(id); }
@@ -2262,7 +2418,7 @@ process.once('SIGINT', () => { shutdown('SIGINT'); });
 server.listen(PORT, HOST, () => {
   const users = db.countUsers();
   const extra = [mailOk() && lt('E-Mail aktiv'), BACKUPS && lt('Sicherung täglich 03:15'), mods.suggestions && lt('Vorschläge'),
-    mods.digest && (DIGEST ? lt('Familienbrief') : lt('Familienbrief aus (FT_DIGEST=0)'))].filter(Boolean);
+    mods.digest && (DIGEST ? lt('Familienbrief') : lt('Familienbrief aus (FT_DIGEST=0)')), MCP && lt('KI-Zugang')].filter(Boolean);
   const url = `http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`;
   console.log(lt('{app} {version} läuft auf {url}  ({info})', { app: NAME, version: APP_VERSION, url,
     info: [lt('Daten: {dir}', { dir: DATA }), ltn(users, '{n} Benutzer', '{n} Benutzer'), ...extra].join(', ') }));

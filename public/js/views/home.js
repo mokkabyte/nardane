@@ -2,7 +2,7 @@
 // für Admins dazu Werkzeuge und Änderungsprotokoll. Statistik-Kacheln stehen am Ende und lassen sich einklappen.
 import * as St from '../store.js';
 import { S } from '../store.js';
-import { $, $$, esc, icon, avatar, personCard, emptyState, RINGS, mailNotice } from '../ui.js';
+import { $, $$, esc, icon, avatar, personCard, emptyState, RINGS, mailNotice, kiName } from '../ui.js';
 import { monthDay } from '../dates.js';
 import { upcoming, isPlaceholderDay } from '../anniversaries.js';
 import { relationship } from '../kinship.js';
@@ -386,7 +386,7 @@ export default {
                 <a class="btn small" href="#/check?tab=dups">${icon('link', 14)} ${esc(t('Duplikate bereinigen'))}</a>
                 <a class="btn small" href="#/kinship">${icon('kinship', 14)} ${esc(t('Verwandtschaftsrechner'))}</a>
                 <a class="btn small" href="#/stats">${icon('stats', 14)} ${esc(t('Statistik'))}</a>
-                ${St.can('export') ? `<a class="btn small" href="${gedcom}">${icon('download', 14)} ${esc(t('GEDCOM-Export'))}</a>` : ''}
+                ${St.can('export') ? `<a class="btn small" href="${gedcom}"${gedcom.startsWith('#') ? '' : ' data-confirm'}>${icon('download', 14)} ${esc(t('GEDCOM-Export'))}</a>` : ''}
               </div>
             </section>
             ${todosPanel}
@@ -455,7 +455,7 @@ export default {
       const box = el.querySelector('#home-changes');
       if (!box) return;
       const rows = Array.isArray(res) ? res : (res?.rows || res?.changes || []);
-      box.innerHTML = `<h3>${esc(t('Änderungsprotokoll'))}</h3>${rows.length ? rows.map(r => `<div class="change-row"><time>${esc(changeTime(r.ts))}</time><span>${r.user_name ? `<b>${esc(r.user_name)}</b> · ` : ''}${esc(ACTIONS[r.action] ? t(ACTIONS[r.action]) : r.action)}: ${esc(summaryText(r))}</span></div>`).join('') : `<p class="muted small">${esc(t('Noch keine Änderungen.'))}</p>`}
+      box.innerHTML = `<h3>${esc(t('Änderungsprotokoll'))}</h3>${rows.length ? rows.map(r => `<div class="change-row"><time>${esc(changeTime(r.ts))}</time><span>${r.user_name ? `<b>${esc(r.ki ? kiName(r.user_name) : r.user_name)}</b> · ` : ''}${esc(ACTIONS[r.action] ? t(ACTIONS[r.action]) : r.action)}: ${esc(summaryText(r))}</span></div>`).join('') : `<p class="muted small">${esc(t('Noch keine Änderungen.'))}</p>`}
         <a class="small" href="#/history">${esc(t('Alle Änderungen'))} →</a>`;
     }).catch(() => {});
   },

@@ -4,12 +4,12 @@ import assert from 'node:assert/strict';
 import { umgebung, DEMO } from './helfer/umgebung.mjs';
 import { launch, openPage, KEIN_BROWSER } from './helfer/browser.mjs';
 
-const ADMIN = ['home', 'family', 'tree', 'persons', 'families', 'events', 'places', 'media', 'sources', 'todos', 'charts', 'reports', 'stats', 'kinship', 'check', 'settings', 'users', 'history', 'suggestions', 'news'];
-const MITGLIED = ADMIN.filter(v => !['users', 'history'].includes(v));
+const ADMIN = ['home', 'family', 'tree', 'persons', 'families', 'events', 'places', 'media', 'sources', 'todos', 'charts', 'reports', 'stats', 'kinship', 'check', 'settings', 'users', 'history', 'access', 'ki', 'suggestions', 'news'];
+const MITGLIED = ADMIN.filter(v => !['users', 'history', 'access', 'ki'].includes(v));
 const EXTERN = /unpkg|openstreetmap|tile|cdnjs|jsdelivr/; // Karte lädt aus dem Netz – im Test nicht bewerten
 const browser = await launch();
 let u;
-before(async () => { if (browser) u = await umgebung(); });
+before(async () => { if (browser) u = await umgebung({ env: { FT_MCP: '1' } }); });
 after(async () => { await browser?.close(); await u?.ende(); });
 
 for (const [rolle, device, views] of [['admin', 'desktop', ADMIN], ['contributor', 'handy', MITGLIED], ['viewer', 'tablet', MITGLIED]]) {
